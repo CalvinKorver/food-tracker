@@ -8,6 +8,7 @@ export {
   generatePkce,
   buildAuthorizeUrl,
   exchangeAuthorizationCode,
+  extractSignedOAuthQuery,
 } from "./pkce";
 export {
   ACCESS_TOKEN_KEY,

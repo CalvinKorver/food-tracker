@@ -18,6 +18,7 @@ import {
   apiResourceFromBaseUrl,
   buildAuthorizeUrl,
   exchangeAuthorizationCode,
+  extractSignedOAuthQuery,
   generatePkce,
   randomOAuthState,
 } from "./pkce";
@@ -132,21 +133,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const origin = baseUrl.replace(/\/$/, "");
+      const oauthQuery =
+        typeof window !== "undefined"
+          ? extractSignedOAuthQuery(window.location.search)
+          : undefined;
       const response = await fetch(`${origin}${AUTH_SIGN_IN_EMAIL_PATH}`, {
         method: "POST",
         credentials: "include",
         headers: apiRequestHeaders(origin, {
           "Content-Type": "application/json",
         }),
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email,
+          password,
+          ...(oauthQuery ? { oauth_query: oauthQuery } : {}),
+        }),
       });
       const json = (await response.json().catch(() => null)) as {
         message?: string;
         error?: string;
         user?: unknown;
+        redirect?: boolean;
+        url?: string;
       } | null;
       if (!response.ok) {
         throw new Error(json?.message ?? json?.error ?? "Sign in failed");
+      }
+      if (json?.redirect && typeof json.url === "string" && json.url) {
+        window.location.assign(json.url);
+        return;
       }
       const me = await refreshUser();
       if (!me) {

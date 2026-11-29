@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 
 /** Wipe domain tables in FK-safe order. Keeps schema; no seed. */
 export async function resetTestDb() {
+  await prisma.oauthConsent.deleteMany();
   await prisma.oauthAccessToken.deleteMany();
   await prisma.oauthRefreshToken.deleteMany();
   await prisma.oauthClientResource.deleteMany();

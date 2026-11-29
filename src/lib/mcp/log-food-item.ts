@@ -3,6 +3,7 @@ import type { QuantityUnitMode } from "@/lib/quantity";
 export type LogFoodItemInput = {
   fdcId?: string;
   foodId?: string;
+  barcode?: string;
   food_name?: string;
   grams?: number;
   quantity?: number;
@@ -30,6 +31,13 @@ export type LogFoodItemMode =
       selectedUnit?: string;
     }
   | {
+      kind: "barcode";
+      barcode: string;
+      quantity: number;
+      unitMode: QuantityUnitMode;
+      selectedUnit?: string;
+    }
+  | {
       kind: "adhoc";
       foodName: string;
       grams: number;
@@ -42,6 +50,8 @@ export type LogFoodItemMode =
 export type LogFoodItemParseResult =
   | { ok: true; mode: LogFoodItemMode }
   | { ok: false; error: string };
+
+const BARCODE_RE = /^\d{8,14}$/;
 
 function positiveNumber(value: unknown, label: string): number | string {
   if (typeof value !== "number" || !Number.isFinite(value) || !(value > 0)) {
@@ -64,15 +74,19 @@ export function parseLogFoodItemInput(
 ): LogFoodItemParseResult {
   const fdcId = input.fdcId?.trim() || "";
   const foodId = input.foodId?.trim() || "";
+  const barcode = input.barcode?.trim() || "";
   const foodName = input.food_name?.trim() || "";
 
-  const identities = [Boolean(fdcId), Boolean(foodId), Boolean(foodName)].filter(
-    Boolean,
-  ).length;
+  const identities = [
+    Boolean(fdcId),
+    Boolean(foodId),
+    Boolean(barcode),
+    Boolean(foodName),
+  ].filter(Boolean).length;
   if (identities !== 1) {
     return {
       ok: false,
-      error: "Provide exactly one of fdcId, foodId, or food_name",
+      error: "Provide exactly one of fdcId, foodId, barcode, or food_name",
     };
   }
 
@@ -112,6 +126,45 @@ export function parseLogFoodItemInput(
       mode: {
         kind: "existing",
         foodId,
+        quantity,
+        unitMode,
+        selectedUnit: input.selectedUnit,
+      },
+    };
+  }
+
+  if (barcode) {
+    if (!BARCODE_RE.test(barcode)) {
+      return { ok: false, error: "barcode must be 8 to 14 digits" };
+    }
+    if (input.grams != null) {
+      const grams = positiveNumber(input.grams, "grams");
+      if (typeof grams === "string") return { ok: false, error: grams };
+      return {
+        ok: true,
+        mode: {
+          kind: "barcode",
+          barcode,
+          quantity: grams,
+          unitMode: "food",
+          selectedUnit: "g",
+        },
+      };
+    }
+    const quantity =
+      input.quantity === undefined
+        ? 1
+        : positiveNumber(input.quantity, "quantity");
+    if (typeof quantity === "string") return { ok: false, error: quantity };
+    const unitMode = input.unitMode ?? "serving";
+    if (unitMode !== "serving" && unitMode !== "food") {
+      return { ok: false, error: "Invalid unitMode for barcode" };
+    }
+    return {
+      ok: true,
+      mode: {
+        kind: "barcode",
+        barcode,
         quantity,
         unitMode,
         selectedUnit: input.selectedUnit,

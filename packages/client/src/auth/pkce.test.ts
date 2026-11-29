@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildAuthorizeUrl, generatePkce } from "./pkce";
+import {
+  buildAuthorizeUrl,
+  extractSignedOAuthQuery,
+  generatePkce,
+} from "./pkce";
 
 describe("generatePkce", () => {
   it("returns an S256 verifier and matching challenge", async () => {
@@ -38,5 +42,26 @@ describe("generatePkce", () => {
     expect(parsed.searchParams.get("resource")).toBe(
       "https://food.example/api/v1",
     );
+  });
+});
+
+describe("extractSignedOAuthQuery", () => {
+  it("extracts signed OAuth parameters and strips unsigned extras", () => {
+    const search =
+      "?client_id=claude&scope=mcp%3Aread+mcp%3Atools&ba_param=client_id&ba_param=scope&sig=hmac123&next=%2Fdiary%2Ftoday";
+    const extracted = extractSignedOAuthQuery(search);
+    expect(extracted).toBeDefined();
+    const params = new URLSearchParams(extracted);
+    expect(params.get("client_id")).toBe("claude");
+    expect(params.get("scope")).toBe("mcp:read mcp:tools");
+    expect(params.get("sig")).toBe("hmac123");
+    expect(params.getAll("ba_param")).toEqual(["client_id", "scope"]);
+    expect(params.has("next")).toBe(false);
+  });
+
+  it("returns undefined when sig or ba_param is missing", () => {
+    expect(extractSignedOAuthQuery("?next=/diary/today")).toBeUndefined();
+    expect(extractSignedOAuthQuery("?sig=abc")).toBeUndefined();
+    expect(extractSignedOAuthQuery("")).toBeUndefined();
   });
 });

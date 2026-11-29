@@ -5,9 +5,11 @@ import { authClient } from "@/lib/auth-client";
 
 export function ConsentForm({
   clientName,
+  redirectHost,
   scopes,
 }: {
   clientName: string;
+  redirectHost: string | null;
   scopes: string[];
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +59,13 @@ export function ConsentForm({
         <span className="font-semibold">{clientName}</span> wants access to your
         food tracker data.
       </p>
+      {redirectHost ? (
+        <p className="text-sm text-text-muted">
+          Approving sends access to{" "}
+          <span className="font-mono font-medium text-text">{redirectHost}</span>.
+          Only continue if you recognize this address.
+        </p>
+      ) : null}
       {scopes.length > 0 ? (
         <ul className="list-disc space-y-1 pl-5 text-sm text-text-muted">
           {scopes.map((scope) => (

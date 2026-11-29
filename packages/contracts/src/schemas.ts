@@ -242,6 +242,15 @@ export const discoverSummarySchema = z.object({
   generatedAt: z.string().nullable(),
 });
 
+export const connectedOauthAppSchema = z.object({
+  clientId: z.string().min(1),
+  name: z.string().min(1),
+  uri: z.string().nullable(),
+  scopes: z.array(z.string()),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
 export const apiOkSchema = <T extends z.ZodType>(data: T) =>
   z.object({ ok: z.literal(true), data });
 
