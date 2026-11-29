@@ -29,10 +29,12 @@ Connected Apps / custom app (or Gemini CLI `gemini mcp add --transport http`) �
 
 Tools:
 
-- `get_diary_day` — diary totals + meals
-- `get_goals` / `update_goals` — daily calorie / macro goals
-- `search_foods` — USDA catalog search (same ranking as the app); returns `fdcId`s
-- `log_food_item` — log via `fdcId` + grams, existing `foodId`, or ad-hoc name + macros
+- `get_diary_day` — diary totals + meals (`mcp:read`)
+- `get_goals` / `update_goals` — daily calorie / macro goals (`mcp:read` / `mcp:tools`)
+- `search_foods` — unified search across personal foods/recipes/favorites/recents, USDA catalog, and Open Food Facts packaged foods (`mcp:read`)
+- `lookup_barcode` — packaged food lookup + upsert by 8–14 digit UPC/EAN (`mcp:read`)
+- `log_food_item` — log via `fdcId` + grams, existing `foodId`, `barcode`, or ad-hoc name + macros (`mcp:tools`)
+- `update_food_entry` / `delete_food_entry` — rescale/move or delete logged diary entries (`mcp:tools`)
 
 ## Local stdio (Cursor / Claude Desktop on this machine)
 

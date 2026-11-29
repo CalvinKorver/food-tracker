@@ -133,3 +133,19 @@ export function apiResourceFromBaseUrl(baseUrl: string): string {
   }
   return "/api/v1";
 }
+
+/** Extract Better Auth's HMAC-signed OAuth query parameters from `location.search`. */
+export function extractSignedOAuthQuery(search: string): string | undefined {
+  const params = new URLSearchParams(search);
+  if (!params.has("sig")) return undefined;
+  const names = params.getAll("ba_param");
+  if (names.length === 0) return undefined;
+  const signed = new Set(names);
+  const out = new URLSearchParams();
+  for (const [key, value] of params.entries()) {
+    if (key === "sig" || key === "ba_param" || signed.has(key)) {
+      out.append(key, value);
+    }
+  }
+  return out.toString() || undefined;
+}

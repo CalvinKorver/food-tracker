@@ -68,6 +68,39 @@ describe("parseLogFoodItemInput", () => {
     });
   });
 
+  it("routes barcode mode with grams or default serving", () => {
+    expect(
+      parseLogFoodItemInput({ barcode: "0012345678905", grams: 45 }),
+    ).toEqual({
+      ok: true,
+      mode: {
+        kind: "barcode",
+        barcode: "0012345678905",
+        quantity: 45,
+        unitMode: "food",
+        selectedUnit: "g",
+      },
+    });
+
+    expect(parseLogFoodItemInput({ barcode: "0012345678905" })).toEqual({
+      ok: true,
+      mode: {
+        kind: "barcode",
+        barcode: "0012345678905",
+        quantity: 1,
+        unitMode: "serving",
+        selectedUnit: undefined,
+      },
+    });
+  });
+
+  it("rejects invalid barcode format", () => {
+    expect(parseLogFoodItemInput({ barcode: "abc123" })).toEqual({
+      ok: false,
+      error: "barcode must be 8 to 14 digits",
+    });
+  });
+
   it("rejects multiple identity paths", () => {
     const result = parseLogFoodItemInput({
       fdcId: "1",
@@ -78,6 +111,13 @@ describe("parseLogFoodItemInput", () => {
     if (!result.ok) {
       expect(result.error).toMatch(/exactly one/i);
     }
+
+    const barcodeAndName = parseLogFoodItemInput({
+      barcode: "0012345678905",
+      food_name: "Bar",
+      grams: 50,
+    });
+    expect(barcodeAndName.ok).toBe(false);
   });
 
   it("rejects missing identity", () => {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ThemePreference } from "@food-tracker/domain";
 import { useAuth } from "../auth";
 import { useApi } from "../config";
@@ -17,9 +17,24 @@ export function MorePage() {
   const api = useApi();
   const { preference, setPreference } = useTheme();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+
+  const connectionsQuery = useQuery({
+    queryKey: ["me", "connections"],
+    queryFn: () => api.listConnections(),
+  });
+
+  const disconnectApp = useMutation({
+    mutationFn: (clientId: string) => api.revokeConnection(clientId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["me", "connections"] });
+      setMessage("Disconnected AI app.");
+    },
+    onError: (err: Error) => setError(err.message),
+  });
 
   const nag = useMutation({
     mutationFn: (enabled: boolean) => api.setCalorieNag(enabled),
@@ -141,6 +156,56 @@ export function MorePage() {
             />
           </span>
         </button>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-[17px] font-semibold">Connected AI apps</h2>
+        {connectionsQuery.isLoading ? (
+          <p className="rounded-xl bg-surface px-4 py-3.5 text-sm text-text-muted">
+            Loading connected apps…
+          </p>
+        ) : connectionsQuery.isError ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3.5">
+            <p className="min-w-0 flex-1 text-sm text-danger">
+              Couldn’t load connected apps: {connectionsQuery.error.message}
+            </p>
+            <button
+              type="button"
+              onClick={() => void connectionsQuery.refetch()}
+              className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-accent hover:bg-surface-hover"
+            >
+              Retry
+            </button>
+          </div>
+        ) : connectionsQuery.data?.connections.length ? (
+          connectionsQuery.data.connections.map((app) => (
+            <div
+              key={app.clientId}
+              className="flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3.5"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[17px] font-medium">{app.name}</p>
+                {app.scopes.length > 0 ? (
+                  <p className="truncate text-sm text-text-muted">
+                    {app.scopes.join(", ")}
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                disabled={disconnectApp.isPending}
+                onClick={() => disconnectApp.mutate(app.clientId)}
+                className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-danger hover:bg-surface-hover disabled:opacity-60"
+              >
+                Disconnect
+              </button>
+            </div>
+          ))
+        ) : (
+          <p className="rounded-xl bg-surface px-4 py-3.5 text-sm text-text-muted">
+            No AI apps currently have access to your account.
+          </p>
+        )}
       </section>
 
       <section className="flex flex-col gap-2">

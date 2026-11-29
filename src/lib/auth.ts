@@ -36,6 +36,25 @@ export const API_V1_SCOPES = [
   "api:write",
 ] as const;
 
+export const MCP_SCOPES = [
+  "openid",
+  "profile",
+  "offline_access",
+  "mcp:read",
+  "mcp:tools",
+] as const;
+
+export const OAUTH_PROVIDER_SCOPES = [
+  "openid",
+  "profile",
+  "email",
+  "offline_access",
+  "mcp:read",
+  "mcp:tools",
+  "api:read",
+  "api:write",
+] as const;
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   // Object form so localhost + ngrok hosts both resolve (tunnel Origin ≠ BETTER_AUTH_URL).
@@ -122,17 +141,15 @@ export const auth = betterAuth({
       loginPage: "/sign-in",
       consentPage: "/consent",
       resource: mcpResourceURL(),
+      scopes: [...OAUTH_PROVIDER_SCOPES],
+      advertisedMetadata: {
+        scopes_supported: [...MCP_SCOPES],
+      },
       resources: [
         {
           identifier: mcpResourceURL(),
           name: "Hungry MCP",
-          allowedScopes: [
-            "openid",
-            "profile",
-            "offline_access",
-            "mcp:read",
-            "mcp:tools",
-          ],
+          allowedScopes: [...MCP_SCOPES],
         },
         {
           identifier: apiV1ResourceURL(),
@@ -143,6 +160,8 @@ export const auth = betterAuth({
       allowDynamicClientRegistration: true,
       allowUnauthenticatedClientRegistration: true,
       clientRegistrationDefaultApplicationType: "infer",
+      clientRegistrationDefaultScopes: [...MCP_SCOPES],
+      clientRegistrationAllowedScopes: [...MCP_SCOPES],
     }),
     cimd({
       fetchClientMetadataResource,

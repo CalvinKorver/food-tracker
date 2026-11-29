@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
 
@@ -13,16 +13,29 @@ export function SignInPage() {
       : stateFrom && stateFrom.startsWith("/")
         ? stateFrom
         : "/diary/today";
+  const isServerConsentRoute =
+    from === "/consent" || from.startsWith("/consent?");
 
   const [email, setEmail] = useState("calvin@foodtracker.local");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
+  useEffect(() => {
+    if (!loading && user && isServerConsentRoute) {
+      window.location.assign(from);
+    }
+  }, [from, isServerConsentRoute, loading, user]);
+
   if (loading) {
     return <p className="pt-8 text-sm text-text-muted">Loading…</p>;
   }
-  if (user) return <Navigate to={from} replace />;
+  if (user) {
+    if (isServerConsentRoute) {
+      return <p className="pt-8 text-sm text-text-muted">Redirecting…</p>;
+    }
+    return <Navigate to={from} replace />;
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

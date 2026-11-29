@@ -1,5 +1,6 @@
 import type {
   AddFoodEntryInput,
+  ConnectedOauthAppDto,
   CreateRecipeInput,
   CustomFoodInputDto,
   DiaryDayDto,
@@ -128,6 +129,17 @@ export function createApiClient({
       request<{ deleted: true }>("/api/v1/me", { method: "DELETE" }),
 
     exportData: () => request<unknown>("/api/v1/me/export"),
+
+    listConnections: () =>
+      request<{ connections: ConnectedOauthAppDto[] }>("/api/v1/me/connections"),
+
+    revokeConnection: (clientId: string) =>
+      request<{ revoked: true }>(
+        clientId.includes("/")
+          ? `/api/v1/me/connections?${new URLSearchParams({ clientId })}`
+          : `/api/v1/me/connections/${encodeURIComponent(clientId)}`,
+        { method: "DELETE" },
+      ),
 
     getDiary: (date: string) => request<DiaryDayDto>(`/api/v1/diary/${date}`),
 

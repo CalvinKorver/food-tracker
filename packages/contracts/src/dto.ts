@@ -230,6 +230,15 @@ export type DiscoverSummaryDto = {
   generatedAt: string | null;
 };
 
+export type ConnectedOauthAppDto = {
+  clientId: string;
+  name: string;
+  uri: string | null;
+  scopes: string[];
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type ApiOk<T> = { ok: true; data: T };
 export type ApiErr = { ok: false; error: string; field?: string };
 export type ApiResult<T> = ApiOk<T> | ApiErr;
