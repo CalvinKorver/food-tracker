@@ -85,6 +85,9 @@ model Food {
   usedInRecipes     RecipeIngredient[] @relation("IngredientInRecipes")
 
   @@unique([source, externalId])
+  // One saved copy of a scanned product per user; NULLs (shared rows, foods
+  // without a barcode) never collide.
+  @@unique([userId, barcode])
   @@index([userId, source])
   @@index([name])
   @@map("foods")

@@ -224,6 +224,11 @@ describe("MCP tools, OAuth scopes, HTTP route, and connected app revocation", ()
     expect(lookup.isError).toBe(false);
     const lookedUpFood = lookup.json?.food as { foodId: string; proteinG: number };
     expect(lookedUpFood.proteinG).toBe(26);
+    const savedScan = await prisma.food.findUniqueOrThrow({
+      where: { id: lookedUpFood.foodId },
+    });
+    expect(savedScan.userId).toBe(user.id);
+    expect(savedScan.source).toBe("barcode");
 
     const logged = await callInMemoryTool(user.id, "log_food_item", {
       barcode: "0012345678905",
@@ -239,6 +244,10 @@ describe("MCP tools, OAuth scopes, HTTP route, and connected app revocation", ()
     };
     expect(entry.calories).toBe(170);
     expect(entry.meal).toBe("breakfast");
+    // Logging by barcode reuses the food the lookup saved.
+    expect(
+      await prisma.food.count({ where: { barcode: "0012345678905" } }),
+    ).toBe(1);
 
     const updated = await callInMemoryTool(user.id, "update_food_entry", {
       entryId: entry.id,

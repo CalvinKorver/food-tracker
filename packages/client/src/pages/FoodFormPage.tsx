@@ -44,7 +44,11 @@ function num(raw: string): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-function toInput(values: FormValues, source: "custom" | "ocr"): CustomFoodInputDto {
+function toInput(
+  values: FormValues,
+  source: "custom" | "ocr",
+  barcode?: string,
+): CustomFoodInputDto {
   return {
     name: values.name,
     brand: values.brand.trim() === "" ? null : values.brand,
@@ -61,6 +65,7 @@ function toInput(values: FormValues, source: "custom" | "ocr"): CustomFoodInputD
     transFatG: num(values.transFatG),
     cholesterolMg: num(values.cholesterolMg),
     source,
+    ...(barcode ? { barcode } : {}),
   };
 }
 
@@ -105,8 +110,11 @@ export function FoodFormPage({ mode }: { mode: "create" | "edit" }) {
     prefill?: OcrFoodPrefill;
     source?: "custom" | "ocr";
     returnTo?: string;
+    /** Set when a scanned barcode wasn't found; saved on the new food. */
+    barcode?: string;
   } | null;
   const source = state?.source ?? "custom";
+  const barcode = mode === "create" ? state?.barcode : undefined;
   const returnTo = state?.returnTo ?? "/foods";
 
   const existing = useQuery({
@@ -162,7 +170,7 @@ export function FoodFormPage({ mode }: { mode: "create" | "edit" }) {
 
   const save = useMutation({
     mutationFn: () => {
-      const input = toInput(form, source);
+      const input = toInput(form, source, barcode);
       return mode === "edit" && id
         ? api.updateCustomFood(id, input)
         : api.createCustomFood(input);
@@ -201,6 +209,13 @@ export function FoodFormPage({ mode }: { mode: "create" | "edit" }) {
           {mode === "edit" ? "Edit food" : "New custom food"}
         </h1>
       </header>
+
+      {barcode ? (
+        <p className="rounded-xl bg-surface px-3 py-2 text-sm text-text-muted">
+          Barcode {barcode} wasn’t found. Enter it once and the next scan will
+          find it.
+        </p>
+      ) : null}
 
       {mode === "edit" && existing.isLoading ? (
         <p className="text-sm text-text-muted">Loading…</p>

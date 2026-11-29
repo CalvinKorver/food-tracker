@@ -1,4 +1,5 @@
 import { customFoodBodySchema } from "@food-tracker/contracts";
+import { Prisma } from "@/generated/prisma/client";
 import {
   createCustomFood,
   parseCustomFoodInput,
@@ -20,9 +21,22 @@ export async function POST(request: Request) {
       return jsonErr(parsed.error.message, 400, { field: parsed.error.field });
     }
 
-    const created = await createCustomFood(user.id, parsed.data, {
-      source: resolveUserFoodSource(body.data.source),
-    });
+    let created;
+    try {
+      created = await createCustomFood(user.id, parsed.data, {
+        source: resolveUserFoodSource(body.data.source),
+      });
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2002"
+      ) {
+        return jsonErr("You already have a food with this barcode", 409, {
+          field: "barcode",
+        });
+      }
+      throw err;
+    }
     const food = await getFoodListItem(user.id, created.id);
     if (!food) return jsonErr("Failed to load created food", 500);
     return jsonOk(food, { status: 201 });

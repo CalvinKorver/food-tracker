@@ -160,6 +160,11 @@ export const customFoodBodySchema = z.object({
   transFatG: z.number().nonnegative().optional(),
   cholesterolMg: z.number().nonnegative().optional(),
   source: z.enum(["custom", "ocr"]).optional(),
+  /** Scanned code for a product Open Food Facts didn't have; create only. */
+  barcode: z
+    .string()
+    .regex(/^\d{8,14}$/, "Barcode must be 8 to 14 digits")
+    .optional(),
 });
 
 export const parseNutritionLabelSchema = z.object({

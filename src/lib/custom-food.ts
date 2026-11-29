@@ -22,6 +22,8 @@ export type CustomFoodInput = {
   sodiumMg: number;
   /** Omitted in some tests; defaults to zeros. */
   extras?: CustomFoodExtras;
+  /** Scanned barcode to remember; only used when creating. */
+  barcode?: string | null;
 };
 
 export type CustomFoodValidationError = {
@@ -112,6 +114,14 @@ export function parseCustomFoodInput(
   const brandRaw = String(raw.brand ?? "").trim();
   const brand = brandRaw.length > 0 ? brandRaw : null;
 
+  const barcodeRaw = String(raw.barcode ?? "").trim();
+  if (barcodeRaw && !/^\d{8,14}$/.test(barcodeRaw)) {
+    return {
+      ok: false,
+      error: { field: "barcode", message: "Barcode must be 8 to 14 digits" },
+    };
+  }
+
   const macros = parseOptionalGroup(raw, OPTIONAL_NUTRIENT_KEYS);
   if (!macros.ok) return macros;
   const extras = parseOptionalGroup(raw, EXTRA_NUTRIENT_KEYS);
@@ -127,6 +137,7 @@ export function parseCustomFoodInput(
       calories,
       ...macros.values,
       extras: extras.values,
+      barcode: barcodeRaw || null,
     },
   };
 }
@@ -153,6 +164,7 @@ export async function createCustomFood(
     data: {
       userId,
       source,
+      barcode: input.barcode ?? null,
       name: input.name,
       brand: input.brand,
       servingQty: input.servingQty,

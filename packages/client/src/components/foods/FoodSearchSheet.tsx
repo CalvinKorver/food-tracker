@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { formatNutrient } from "@food-tracker/domain";
+import { formatNutrient, matchesFoodQuery } from "@food-tracker/domain";
 import type {
   FoodListItem,
   OffSearchHit,
@@ -94,13 +94,7 @@ export function FoodSearchSheet({
           : tab === "custom"
             ? (customFoods.data ?? []).filter((f) => f.source === "custom")
             : (allFoods.data ?? []);
-    const q = trimmed.toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (f) =>
-        f.name.toLowerCase().includes(q) ||
-        (f.brand?.toLowerCase().includes(q) ?? false),
-    );
+    return list.filter((f) => matchesFoodQuery(f, trimmed));
   }, [
     tab,
     recents.data,
