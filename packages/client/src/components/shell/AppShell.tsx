@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import type { FoodListItem } from "@food-tracker/contracts";
 import { DEFAULT_MEAL_WINDOWS, suggestedMealForLocalTime } from "@food-tracker/domain";
 import { ApiError } from "../../api";
@@ -19,6 +20,7 @@ export function AppShell() {
   const { user } = useAuth();
   const api = useApi();
   const { barcode, camera } = usePlatform();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
   const { pathname } = location;
@@ -56,13 +58,16 @@ export function AppShell() {
 
   async function onScanBarcode() {
     setBusy(null);
+    let code: string | null = null;
     try {
-      const code = await barcode.scan();
+      code = await barcode.scan();
       if (!code) {
         barcode.dismiss();
         return;
       }
       const { food } = await api.lookupBarcode(code);
+      // A first scan saves the food to the user's list.
+      void queryClient.invalidateQueries({ queryKey: ["foods"] });
       handoffPending.current = true;
       navigate(addPath({ foodId: food.id }), {
         state: { selectedFood: food },
@@ -70,7 +75,9 @@ export function AppShell() {
     } catch (err) {
       barcode.dismiss();
       if (err instanceof ApiError && err.status === 404) {
-        navigate("/foods/new", { state: { returnTo: addPath() } });
+        navigate("/foods/new", {
+          state: { returnTo: addPath(), barcode: code ?? undefined },
+        });
         return;
       }
       setBusy(err instanceof Error ? err.message : "Barcode lookup failed");

@@ -13,12 +13,11 @@ import {
   createFoodEntry,
   searchFoods,
   selectUsdaFood,
+  findOrCreateScannedFood,
   updateFoodEntry,
-  upsertOffFood,
 } from "@/lib/foods";
 import { goalsFromUser, parseGoalInput } from "@/lib/goals";
 import { parseLogFoodItemInput } from "@/lib/mcp/log-food-item";
-import { openFoodFactsAdapter } from "@/lib/sources/open-food-facts";
 import type { FoodEntry, MealType } from "@/generated/prisma/client";
 
 const READ_SCOPE: ScopeChallengeHandler = (ctx) =>
@@ -346,7 +345,7 @@ export function registerFoodTrackerTools(
     "lookup_barcode",
     {
       description:
-        "Look up a packaged food by 8–14 digit UPC/EAN barcode via Open Food Facts, save it to the catalog, and return its foodId, serving size, and macros.",
+        "Look up a packaged food by 8–14 digit UPC/EAN barcode (the user's saved foods first, then Open Food Facts), save it to the user's foods, and return its foodId, serving size, and macros.",
       inputSchema: z.object({
         barcode: z
           .string()
@@ -358,13 +357,10 @@ export function registerFoodTrackerTools(
     async ({ barcode }) => {
       try {
         const user = await loadUser(await getUserId());
-        const normalized = await openFoodFactsAdapter.getByBarcode(
-          barcode.trim(),
-        );
-        if (!normalized) {
+        const food = await findOrCreateScannedFood(user.id, barcode);
+        if (!food) {
           return errorText("Product not found");
         }
-        const food = await upsertOffFood(normalized, user.id);
         return text({ food: serializePersonalFood(food) });
       } catch (err) {
         return errorText(err instanceof Error ? err.message : String(err));
@@ -451,13 +447,13 @@ export function registerFoodTrackerTools(
           unitMode = parsed.mode.unitMode;
           selectedUnit = parsed.mode.selectedUnit;
         } else if (parsed.mode.kind === "barcode") {
-          const normalized = await openFoodFactsAdapter.getByBarcode(
+          const food = await findOrCreateScannedFood(
+            user.id,
             parsed.mode.barcode,
           );
-          if (!normalized) {
+          if (!food) {
             return errorText("Product not found");
           }
-          const food = await upsertOffFood(normalized, user.id);
           foodId = food.id;
           quantity = parsed.mode.quantity;
           unitMode = parsed.mode.unitMode;

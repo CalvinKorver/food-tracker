@@ -1,3 +1,4 @@
+import { matchesFoodQuery } from "@food-tracker/domain";
 import { z } from "zod";
 import {
   listAllCustomFoods,
@@ -34,13 +35,8 @@ export async function GET(request: Request) {
             ? await listAllCustomFoods(user.id)
             : await listAllFoods(user.id);
 
-    const needle = q?.trim().toLowerCase() ?? "";
-    if (needle) {
-      foods = foods.filter(
-        (food) =>
-          food.name.toLowerCase().includes(needle) ||
-          (food.brand?.toLowerCase().includes(needle) ?? false),
-      );
+    if (q?.trim()) {
+      foods = foods.filter((food) => matchesFoodQuery(food, q));
     }
 
     return jsonOk(foods);

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { FoodSource, type MealType, Prisma } from "@/generated/prisma/client";
+import { matchesFoodQuery } from "@food-tracker/domain";
 import {
   USER_FOOD_SOURCES,
   portionsFromNutrientsExtra,
@@ -80,18 +81,6 @@ function withFavoriteFlag(
     ...toFoodListBase(f),
     isFavorite: favorites.has(f.id),
   }));
-}
-
-function matchesQuery(
-  food: { name: string; brand: string | null },
-  query: string,
-): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  return (
-    food.name.toLowerCase().includes(q) ||
-    (food.brand?.toLowerCase().includes(q) ?? false)
-  );
 }
 
 export async function listAllCustomFoods(
@@ -225,6 +214,93 @@ export async function upsertOffFood(
   return { ...toFoodListBase(food), isFavorite: favorites.has(food.id) };
 }
 
+/**
+ * The same product can come back as UPC-A (12 digits) or EAN-13 (the same
+ * digits with a leading 0) depending on the scanner, so match both forms.
+ */
+export function barcodeVariants(code: string): string[] {
+  const trimmed = code.trim();
+  const variants = new Set([trimmed]);
+  if (/^\d{12}$/.test(trimmed)) variants.add(`0${trimmed}`);
+  if (/^0\d{12}$/.test(trimmed)) variants.add(trimmed.slice(1));
+  return [...variants];
+}
+
+async function findUserFoodByBarcode(userId: string, code: string) {
+  return prisma.food.findFirst({
+    where: { userId, barcode: { in: barcodeVariants(code) } },
+    select: FOOD_SELECT,
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+/**
+ * Resolve a scanned barcode to one of the user's own foods. A food the user
+ * already has with that barcode (scanned before, or entered by hand) is
+ * returned without calling Open Food Facts; otherwise the product is fetched
+ * and saved as the user's own `barcode` food so it can be added later without
+ * scanning. Returns null when Open Food Facts has no such product.
+ */
+export async function findOrCreateScannedFood(
+  userId: string,
+  code: string,
+): Promise<FoodListItem | null> {
+  const barcode = code.trim();
+  const existing = await findUserFoodByBarcode(userId, barcode);
+  if (existing) return withUserFavorite(userId, existing);
+
+  const { openFoodFactsAdapter } = await import("@/lib/sources/open-food-facts");
+  const normalized = await openFoodFactsAdapter.getByBarcode(barcode);
+  if (!normalized) return null;
+
+  try {
+    const food = await prisma.food.create({
+      data: {
+        userId,
+        source: FoodSource.barcode,
+        externalId: null,
+        barcode,
+        name: normalized.name,
+        brand: normalized.brand,
+        servingQty: normalized.servingQty,
+        servingUnit: normalized.servingUnit,
+        calories: normalized.calories,
+        proteinG: normalized.proteinG,
+        carbsG: normalized.carbsG,
+        fatG: normalized.fatG,
+        fiberG: normalized.fiberG,
+        sugarG: normalized.sugarG,
+        sodiumMg: normalized.sodiumMg,
+        nutrientsExtra: normalized.nutrientsExtra as Prisma.InputJsonValue,
+        sourcePayload: normalized.sourcePayload as Prisma.InputJsonValue,
+      },
+      select: FOOD_SELECT,
+    });
+    return { ...toFoodListBase(food), isFavorite: false };
+  } catch (err) {
+    // A concurrent scan of the same barcode saved it first: use that row.
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === "P2002"
+    ) {
+      const raced = await findUserFoodByBarcode(userId, barcode);
+      if (raced) return withUserFavorite(userId, raced);
+    }
+    throw err;
+  }
+}
+
+async function withUserFavorite(
+  userId: string,
+  food: FoodRow,
+): Promise<FoodListItem> {
+  const favorite = await prisma.favorite.findUnique({
+    where: { userId_foodId: { userId, foodId: food.id } },
+    select: { foodId: true },
+  });
+  return { ...toFoodListBase(food), isFavorite: favorite != null };
+}
+
 /** Fetch a USDA FDC food and upsert it into the catalog (shared by UI + MCP). */
 export async function selectUsdaFood(
   fdcId: string,
@@ -355,7 +431,7 @@ export async function searchFoods(
         ? await listFavoriteFoods(userId)
         : await listAllFoods(userId);
 
-  return list.filter((f) => matchesQuery(f, query));
+  return list.filter((f) => matchesFoodQuery(f, query));
 }
 
 export async function toggleFavorite(

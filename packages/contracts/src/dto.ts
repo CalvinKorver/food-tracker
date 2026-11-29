@@ -183,6 +183,8 @@ export type CustomFoodInputDto = {
   transFatG?: number;
   cholesterolMg?: number;
   source?: "custom" | "ocr";
+  /** Scanned code to remember on a new food; ignored on update. */
+  barcode?: string;
 };
 
 export type NativeTokenPair = {

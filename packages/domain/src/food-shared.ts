@@ -38,3 +38,19 @@ export function portionsFromNutrientsExtra(
   }
   return out;
 }
+
+/**
+ * Case-insensitive substring match on a food's name or brand. An empty or
+ * whitespace-only query matches everything.
+ */
+export function matchesFoodQuery(
+  food: { name: string; brand?: string | null },
+  query: string,
+): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return (
+    food.name.toLowerCase().includes(q) ||
+    (food.brand?.toLowerCase().includes(q) ?? false)
+  );
+}

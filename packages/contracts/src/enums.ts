@@ -11,7 +11,7 @@ export const FOOD_SOURCES = [
 ] as const;
 export type FoodSource = (typeof FOOD_SOURCES)[number];
 
-export const USER_FOOD_SOURCES = ["custom", "ocr", "recipe"] as const;
+export const USER_FOOD_SOURCES = ["custom", "ocr", "recipe", "barcode"] as const;
 export type UserFoodSource = (typeof USER_FOOD_SOURCES)[number];
 
 export const QUANTITY_UNIT_MODES = ["serving", "food", "recipe"] as const;
