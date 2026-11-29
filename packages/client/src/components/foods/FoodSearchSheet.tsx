@@ -15,6 +15,8 @@ type FoodSearchSheetProps = {
   onCreateCustom?: () => void;
 };
 
+type PickerTab = "favorites" | "recents" | "custom" | "all";
+
 export function FoodSearchSheet({
   title = "Pick a food",
   onClose,
@@ -22,7 +24,7 @@ export function FoodSearchSheet({
   onCreateCustom,
 }: FoodSearchSheetProps) {
   const api = useApi();
-  const [tab, setTab] = useState<"recents" | "favorites" | "all">("recents");
+  const [tab, setTab] = useState<PickerTab>("favorites");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -40,11 +42,19 @@ export function FoodSearchSheet({
   const recents = useQuery({
     queryKey: ["foods", "recents"],
     queryFn: () => api.listFoods({ tab: "recents" }),
+    enabled: tab === "recents",
   });
   const favorites = useQuery({
     queryKey: ["foods", "favorites"],
     queryFn: () => api.listFoods({ tab: "favorites" }),
     enabled: tab === "favorites",
+  });
+  // Shares the cache with the Foods page, which also shows recipes and label
+  // scans; this tab keeps only foods entered by hand.
+  const customFoods = useQuery({
+    queryKey: ["foods", "custom"],
+    queryFn: () => api.listFoods({ tab: "custom" }),
+    enabled: tab === "custom",
   });
   const allFoods = useQuery({
     queryKey: ["foods", "all"],
@@ -75,14 +85,15 @@ export function FoodSearchSheet({
     enabled: offEnabled && debouncedQuery.length >= 3,
   });
 
-  const list =
-    tab === "recents"
-      ? (recents.data ?? [])
-      : tab === "favorites"
-        ? (favorites.data ?? [])
-        : (allFoods.data ?? []);
-
   const filtered = useMemo(() => {
+    const list =
+      tab === "recents"
+        ? (recents.data ?? [])
+        : tab === "favorites"
+          ? (favorites.data ?? [])
+          : tab === "custom"
+            ? (customFoods.data ?? []).filter((f) => f.source === "custom")
+            : (allFoods.data ?? []);
     const q = trimmed.toLowerCase();
     if (!q) return list;
     return list.filter(
@@ -90,7 +101,14 @@ export function FoodSearchSheet({
         f.name.toLowerCase().includes(q) ||
         (f.brand?.toLowerCase().includes(q) ?? false),
     );
-  }, [list, trimmed]);
+  }, [
+    tab,
+    recents.data,
+    favorites.data,
+    customFoods.data,
+    allFoods.data,
+    trimmed,
+  ]);
 
   const selectUsda = useMutation({
     mutationFn: (fdcId: string) => api.selectUsda(fdcId),
@@ -119,6 +137,7 @@ export function FoodSearchSheet({
   const listLoading =
     (tab === "recents" && recents.isLoading) ||
     (tab === "favorites" && favorites.isLoading) ||
+    (tab === "custom" && customFoods.isLoading) ||
     (tab === "all" && allFoods.isLoading);
 
   return (
@@ -146,8 +165,9 @@ export function FoodSearchSheet({
         <div className="mt-3 flex gap-2">
           {(
             [
-              ["recents", "Recents"],
               ["favorites", "Favorites"],
+              ["recents", "Recents"],
+              ["custom", "Custom"],
               ["all", "All"],
             ] as const
           ).map(([id, label]) => (
@@ -172,7 +192,11 @@ export function FoodSearchSheet({
           <p className="px-4 py-3 text-sm text-text-muted">Loading foods…</p>
         ) : filtered.length === 0 && trimmed.length < 3 ? (
           <p className="px-4 py-3 text-sm text-text-muted">
-            No foods here yet. Search USDA below, or create a custom food.
+            {tab === "favorites"
+              ? "No favorites yet. Star foods on the Foods page to pin them here."
+              : tab === "custom"
+                ? "No custom foods yet. Create one below."
+                : "No foods here yet. Search USDA below, or create a custom food."}
           </p>
         ) : (
           filtered.map((food) => (
