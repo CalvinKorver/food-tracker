@@ -7,6 +7,12 @@ import type {
   UsdaSearchHit,
 } from "@food-tracker/contracts";
 import { useApi } from "../../config";
+import {
+  FoodRowSummary,
+  FoodSearchInput,
+  FoodTabPills,
+  useFoodList,
+} from "./FoodListParts";
 
 type FoodSearchSheetProps = {
   title?: string;
@@ -16,6 +22,13 @@ type FoodSearchSheetProps = {
 };
 
 type PickerTab = "favorites" | "recents" | "custom" | "all";
+
+const PICKER_TABS = [
+  ["favorites", "Favorites"],
+  ["recents", "Recents"],
+  ["custom", "Custom"],
+  ["all", "All"],
+] as const;
 
 export function FoodSearchSheet({
   title = "Pick a food",
@@ -39,28 +52,10 @@ export function FoodSearchSheet({
     setOffEnabled(false);
   }, [debouncedQuery]);
 
-  const recents = useQuery({
-    queryKey: ["foods", "recents"],
-    queryFn: () => api.listFoods({ tab: "recents" }),
-    enabled: tab === "recents",
-  });
-  const favorites = useQuery({
-    queryKey: ["foods", "favorites"],
-    queryFn: () => api.listFoods({ tab: "favorites" }),
-    enabled: tab === "favorites",
-  });
-  // Shares the cache with the Foods page, which also shows recipes and label
-  // scans; this tab keeps only foods entered by hand.
-  const customFoods = useQuery({
-    queryKey: ["foods", "custom"],
-    queryFn: () => api.listFoods({ tab: "custom" }),
-    enabled: tab === "custom",
-  });
-  const allFoods = useQuery({
-    queryKey: ["foods", "all"],
-    queryFn: () => api.listFoods({ tab: "all" }),
-    enabled: tab === "all",
-  });
+  // Only the selected tab's list loads. "custom" shares the Foods page's
+  // cache, which also holds recipes and scans; this tab keeps only foods
+  // entered by hand.
+  const list = useFoodList(tab);
 
   const trimmed = query.trim();
   const usda = useQuery({
@@ -86,23 +81,11 @@ export function FoodSearchSheet({
   });
 
   const filtered = useMemo(() => {
-    const list =
-      tab === "recents"
-        ? (recents.data ?? [])
-        : tab === "favorites"
-          ? (favorites.data ?? [])
-          : tab === "custom"
-            ? (customFoods.data ?? []).filter((f) => f.source === "custom")
-            : (allFoods.data ?? []);
-    return list.filter((f) => matchesFoodQuery(f, trimmed));
-  }, [
-    tab,
-    recents.data,
-    favorites.data,
-    customFoods.data,
-    allFoods.data,
-    trimmed,
-  ]);
+    const foods = list.data ?? [];
+    const inTab =
+      tab === "custom" ? foods.filter((f) => f.source === "custom") : foods;
+    return inTab.filter((f) => matchesFoodQuery(f, trimmed));
+  }, [tab, list.data, trimmed]);
 
   const selectUsda = useMutation({
     mutationFn: (fdcId: string) => api.selectUsda(fdcId),
@@ -128,11 +111,7 @@ export function FoodSearchSheet({
     usda.isSuccess &&
     (usda.data?.foods.length ?? 0) > 0 &&
     !offEnabled;
-  const listLoading =
-    (tab === "recents" && recents.isLoading) ||
-    (tab === "favorites" && favorites.isLoading) ||
-    (tab === "custom" && customFoods.isLoading) ||
-    (tab === "all" && allFoods.isLoading);
+  const listLoading = list.isLoading;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -149,35 +128,9 @@ export function FoodSearchSheet({
       </header>
 
       <div className="px-4">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search foods"
-          autoFocus
-          className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-[17px] text-text outline-none focus:border-accent"
-        />
-        <div className="mt-3 flex gap-2">
-          {(
-            [
-              ["favorites", "Favorites"],
-              ["recents", "Recents"],
-              ["custom", "Custom"],
-              ["all", "All"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className="rounded-full px-3 py-1.5 text-sm font-medium"
-              style={{
-                background: tab === id ? "var(--surface)" : "transparent",
-                color: tab === id ? "var(--text)" : "var(--text-muted)",
-              }}
-            >
-              {label}
-            </button>
-          ))}
+        <FoodSearchInput value={query} onChange={setQuery} autoFocus />
+        <div className="mt-3">
+          <FoodTabPills tabs={PICKER_TABS} value={tab} onChange={setTab} />
         </div>
       </div>
 
@@ -200,16 +153,7 @@ export function FoodSearchSheet({
               onClick={() => onSelect(food)}
               className="block w-full border-b border-border px-4 py-3 text-left hover:bg-surface-hover"
             >
-              <div className="truncate font-medium">{food.name}</div>
-              {food.brand ? (
-                <div className="truncate text-xs text-text-muted">
-                  {food.brand}
-                </div>
-              ) : null}
-              <div className="mt-0.5 text-sm text-text-muted">
-                {formatNutrient(food.servingQty)} {food.servingUnit} ·{" "}
-                {formatNutrient(food.calories)} kcal
-              </div>
+              <FoodRowSummary food={food} />
             </button>
           ))
         )}
