@@ -1,10 +1,31 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { formatNutrient, matchesFoodQuery } from "@food-tracker/domain";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { matchesFoodQuery } from "@food-tracker/domain";
 import type { FoodListItem } from "@food-tracker/contracts";
 import { useApi } from "../config";
+import {
+  FoodRowSummary,
+  FoodSearchInput,
+  FoodTabPills,
+  useFoodList,
+} from "../components/foods/FoodListParts";
 import { SwipeToDeleteRow } from "../components/ui/SwipeToDeleteRow";
+
+type FoodsView = "all" | "favorites";
+
+const FOODS_VIEWS = [
+  ["all", "All"],
+  ["favorites", "Favorites"],
+] as const;
+
+function EmptyBox({ children }: { children: ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-border bg-surface/60 px-4 py-10 text-center text-sm text-text-muted">
+      {children}
+    </div>
+  );
+}
 
 function FoodRow({
   food,
@@ -26,9 +47,7 @@ function FoodRow({
     mutationFn: () => api.toggleFavorite(food.id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["foods"] }),
   });
-  const serving = `${formatNutrient(food.servingQty)} ${food.servingUnit}`;
   const isRecipe = food.source === "recipe";
-  const isScanned = food.source === "barcode";
   const editPath = isRecipe
     ? `/foods/recipes/${food.id}/edit`
     : `/foods/${food.id}/edit`;
@@ -45,19 +64,7 @@ function FoodRow({
           to={editPath}
           className="block min-w-0 px-4 py-3 pr-14 hover:bg-surface-hover"
         >
-          <div className="truncate font-medium">{food.name}</div>
-          {!isRecipe && food.brand ? (
-            <div className="truncate text-xs text-text-muted">{food.brand}</div>
-          ) : null}
-          <div className="mt-0.5 text-sm text-text-muted">
-            {isRecipe
-              ? `Recipe · ${serving}`
-              : isScanned
-                ? `Scanned · ${serving}`
-                : serving}{" "}
-            ·{" "}
-            {formatNutrient(food.calories)} kcal
-          </div>
+          <FoodRowSummary food={food} />
         </Link>
         <button
           type="button"
@@ -84,18 +91,20 @@ function FoodRow({
 }
 
 export function FoodsPage() {
-  const api = useApi();
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const foods = useQuery({
-    queryKey: ["foods", "custom"],
-    queryFn: () => api.listFoods({ tab: "custom" }),
-  });
+  const [view, setView] = useState<FoodsView>("all");
+  // Every food the user owns; Favorites and search both filter this list, so
+  // switching views needs no extra request.
+  const foods = useFoodList("custom");
   const trimmed = query.trim();
-  // Search only the user's saved foods, already loaded for this page.
   const visible = useMemo(
-    () => (foods.data ?? []).filter((f) => matchesFoodQuery(f, trimmed)),
-    [foods.data, trimmed],
+    () =>
+      (foods.data ?? []).filter(
+        (f) =>
+          (view === "all" || f.isFavorite) && matchesFoodQuery(f, trimmed),
+      ),
+    [foods.data, view, trimmed],
   );
   const hasFoods = (foods.data?.length ?? 0) > 0;
 
@@ -120,31 +129,13 @@ export function FoodsPage() {
       </header>
 
       {hasFoods ? (
-        <div className="relative">
-          <input
-            type="search"
-            enterKeyHint="search"
+        <div className="flex flex-col gap-3">
+          <FoodSearchInput
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-            }}
+            onChange={setQuery}
             placeholder="Search your foods"
-            aria-label="Search your foods"
-            autoComplete="off"
-            autoCorrect="off"
-            className="w-full appearance-none rounded-xl border border-border bg-surface px-3 py-2.5 pr-10 text-[17px] text-text outline-none focus:border-accent [&::-webkit-search-cancel-button]:hidden"
           />
-          {query ? (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-text-muted"
-              aria-label="Clear search"
-            >
-              ✕
-            </button>
-          ) : null}
+          <FoodTabPills tabs={FOODS_VIEWS} value={view} onChange={setView} />
         </div>
       ) : null}
 
@@ -157,13 +148,15 @@ export function FoodsPage() {
       {foods.isLoading ? (
         <p className="text-sm text-text-muted">Loading foods…</p>
       ) : !hasFoods ? (
-        <div className="rounded-2xl border border-dashed border-border bg-surface/60 px-4 py-10 text-center text-sm text-text-muted">
-          No custom foods yet
-        </div>
+        <EmptyBox>No custom foods yet</EmptyBox>
       ) : visible.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-surface/60 px-4 py-10 text-center text-sm text-text-muted">
-          No foods match “{trimmed}”
-        </div>
+        <EmptyBox>
+          {trimmed
+            ? view === "favorites"
+              ? `No favorites match “${trimmed}”`
+              : `No foods match “${trimmed}”`
+            : "No favorites yet — tap ☆ on a food to add one."}
+        </EmptyBox>
       ) : (
         <div className="overflow-hidden rounded-2xl bg-surface">
           {visible.map((food) => (
