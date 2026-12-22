@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { cardClass, linkActionClass } from "../ui/kit";
 import type { DiscoverDayDto } from "@food-tracker/contracts";
 import {
   computeDivergingScale,
@@ -54,19 +55,19 @@ export function CalorieDeltaChart({
     roundedAvg == null || roundedAvg === 0
       ? "var(--text)"
       : roundedAvg < 0
-        ? "var(--accent-teal)"
+        ? "var(--accent)"
         : "var(--nutrient-carbs)";
 
   return (
-    <section className="rounded-xl bg-surface p-4">
+    <section className={cardClass}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-text-muted">
+          <p className="text-heading font-semibold">
             {kpiLabel}
           </p>
           <div className="mt-0.5 flex items-baseline gap-1.5">
             <span
-              className="text-2xl font-semibold tracking-tight tabular-nums"
+              className="text-display font-semibold tracking-tight tabular-nums"
               style={{ color: kpiColor }}
             >
               {avgCalorieDelta != null
@@ -74,10 +75,10 @@ export function CalorieDeltaChart({
                 : "— kcal"}
             </span>
             {avgCalorieDelta != null ? (
-              <span className="text-xs text-text-muted">/ day</span>
+              <span className="text-caption text-text-muted">/ day</span>
             ) : null}
           </div>
-          <p className="mt-0.5 text-[13px] tabular-nums text-text-muted">
+          <p className="mt-0.5 text-caption tabular-nums text-text-muted">
             Goal {Math.round(calorieGoal).toLocaleString("en-US")} kcal/day
             {totalCalorieDelta != null && loggedDaysCount > 0
               ? ` · Net ${formatSignedCalories(totalCalorieDelta)} kcal`
@@ -96,7 +97,7 @@ export function CalorieDeltaChart({
           <span className="inline-flex items-center gap-1.5">
             <span
               className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: "var(--accent-teal)" }}
+              style={{ backgroundColor: "var(--accent)" }}
             />
             Deficit
           </span>
@@ -171,7 +172,7 @@ export function CalorieDeltaChart({
                           className="w-full max-w-[1.35rem] rounded-b-md transition-all"
                           style={{
                             height: `${pct}%`,
-                            backgroundColor: "var(--accent-teal)",
+                            backgroundColor: "var(--accent)",
                             opacity: isSelected ? 1 : 0.85,
                           }}
                         />
@@ -181,7 +182,7 @@ export function CalorieDeltaChart({
                     {day.logged && roundedDelta === 0 ? (
                       <span
                         className="pointer-events-none absolute inset-x-2 top-1/2 mx-auto h-1 max-w-[1.35rem] -translate-y-1/2 rounded-full"
-                        style={{ backgroundColor: "var(--accent-teal)" }}
+                        style={{ backgroundColor: "var(--accent)" }}
                       />
                     ) : null}
 
@@ -220,7 +221,7 @@ export function CalorieDeltaChart({
       </div>
 
       {selectedDay ? (
-        <div className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-bg/60 px-3 py-2 text-[13px]">
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-row border border-border bg-chip px-3.5 py-2 text-caption">
           <p className="min-w-0 truncate tabular-nums">
             <span className="font-medium text-text">
               {selectedDay.weekdayLabel}, {selectedDay.shortDateLabel}
@@ -237,7 +238,7 @@ export function CalorieDeltaChart({
                     color:
                       selectedDay.calorieDelta != null &&
                       Math.round(selectedDay.calorieDelta) <= 0
-                        ? "var(--accent-teal)"
+                        ? "var(--accent)"
                         : "var(--nutrient-carbs)",
                   }}
                 >
@@ -253,7 +254,7 @@ export function CalorieDeltaChart({
           </p>
           <Link
             to={`/diary/${selectedDay.dateKey}`}
-            className="shrink-0 font-medium text-accent"
+            className={`${linkActionClass} font-medium`}
           >
             Diary →
           </Link>

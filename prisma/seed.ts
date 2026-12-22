@@ -326,7 +326,7 @@ async function main() {
           meal: row.meal,
           servings: 1,
           quantityValue: 1,
-          quantityUnit: "serving(s)",
+          quantityUnit: "serving",
           foodNameSnapshot: food.name,
           caloriesSnapshot: food.calories,
           proteinGSnapshot: food.proteinG,

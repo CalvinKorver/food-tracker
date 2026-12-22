@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  DEFAULT_THEME,
   THEME_STORAGE_KEY,
   applyThemeClass,
   isThemePreference,
@@ -32,11 +33,11 @@ function applyResolvedTheme(theme: ResolvedTheme) {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreferenceState] = useState<ThemePreference>("system");
+  const [preference, setPreferenceState] = useState<ThemePreference>(DEFAULT_THEME);
 
   useEffect(() => {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    const next = isThemePreference(stored) ? stored : "system";
+    const next = isThemePreference(stored) ? stored : DEFAULT_THEME;
     setPreferenceState(next);
     applyResolvedTheme(resolveTheme(next, systemPrefersDark()));
   }, []);

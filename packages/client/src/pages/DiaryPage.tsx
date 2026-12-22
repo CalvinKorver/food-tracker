@@ -9,6 +9,8 @@ import {
 } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  calorieHeadline,
+  formatDayLabel,
   formatNutrient,
   formatQuantityLabel,
   goalPercent,
@@ -16,7 +18,7 @@ import {
   type MealType,
 } from "@food-tracker/domain";
 import type {
-  DayTotals,
+  DiaryDayDto,
   DiaryEntryDto,
   FoodListItem,
   UserGoals,
@@ -26,89 +28,101 @@ import { useApi } from "../config";
 import { AddFoodSheet } from "../components/foods/AddFoodSheet";
 import { CalorieNagConcedeModal } from "../components/foods/CalorieNagConcedeModal";
 import { SwipeToDeleteRow } from "../components/ui/SwipeToDeleteRow";
+import {
+  Chip,
+  EmptyState,
+  ErrorBanner,
+  Icon,
+  IconButton,
+  SectionHeader,
+  cardClass,
+  linkActionClass,
+  tintClass,
+} from "../components/ui/kit";
 
-function Chevron({ direction }: { direction: "left" | "right" }) {
-  return (
-    <svg
-      width="12"
-      height="20"
-      viewBox="0 0 12 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d={direction === "left" ? "M10 2 2 10l8 8" : "M2 2l8 8-8 8"} />
-    </svg>
-  );
+function greeting(hour: number) {
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
 }
 
-function DayTargetsCard({
-  totals,
+function DaySummaryCard({
+  day,
   goals,
+  name,
 }: {
-  totals: DayTotals;
+  day: DiaryDayDto;
   goals: UserGoals | null;
+  name: string | null;
 }) {
-  const rows = [
-    {
-      key: "energy",
-      label: "Energy",
-      unit: "kcal",
-      current: totals.calories,
-      goal: goals?.calorieGoal,
-    },
-    {
-      key: "protein",
-      label: "Protein",
-      unit: "g",
-      current: totals.proteinG,
-      goal: goals?.proteinGoalG,
-    },
-    {
-      key: "carbs",
-      label: "Net Carbs",
-      unit: "g",
-      current: totals.netCarbsG,
-      goal: goals?.carbsGoalG,
-    },
-    {
-      key: "fat",
-      label: "Fat",
-      unit: "g",
-      current: totals.fatG,
-      goal: goals?.fatGoalG,
-    },
+  const { totals } = day;
+  const calorieGoal = goals?.calorieGoal;
+  const energyPercent = goalPercent(totals.calories, calorieGoal);
+  const headline = calorieHeadline(totals.calories, calorieGoal);
+  const macros = [
+    { key: "protein", label: "Protein", tint: "sage", current: totals.proteinG, goal: goals?.proteinGoalG },
+    { key: "carbs", label: "Net carbs", tint: "butter", current: totals.netCarbsG, goal: goals?.carbsGoalG },
+    { key: "fat", label: "Fat", tint: "lavender", current: totals.fatG, goal: goals?.fatGoalG },
   ] as const;
 
   return (
-    <section className="rounded-xl bg-surface px-4 py-3.5">
-      <ul className="flex flex-col gap-3.5">
-        {rows.map((row) => {
-          const hasGoal = row.goal != null && row.goal > 0;
-          const percent = goalPercent(row.current, row.goal);
+    <section className={cardClass}>
+      <div className="flex items-center justify-between gap-3 text-body text-text-soft">
+        <p className="min-w-0 truncate">
+          {day.isToday ? (
+            <>
+              {greeting(new Date().getHours())}
+              {name ? (
+                <>
+                  , <span className="font-semibold text-text">{name}</span>
+                </>
+              ) : null}
+            </>
+          ) : (
+            <span className="font-semibold text-text">Daily summary</span>
+          )}
+        </p>
+        <Chip>{formatDayLabel(day.dateKey)}</Chip>
+      </div>
+
+      <h2 className="mt-3 mb-4 text-display font-semibold tracking-tight">
+        {headline.primary}{" "}
+        <span className="font-normal text-text-soft">{headline.secondary}</span>
+      </h2>
+
+      <div className="mb-2 flex items-center justify-between text-body font-semibold">
+        <span>Energy</span>
+        <Chip>{energyPercent}%</Chip>
+      </div>
+      <progress
+        className="striped-progress"
+        value={calorieGoal ? totals.calories : 0}
+        max={calorieGoal || 1}
+        aria-label={`Energy ${energyPercent}%`}
+      />
+
+      <ul className="mt-3.5 grid grid-cols-3 gap-2">
+        {macros.map((macro) => {
+          const { current, goal } = macro;
+          const hasGoal = goal != null && goal > 0;
+          const percent = goalPercent(current, goal);
           return (
-            <li key={row.key} className="flex flex-col gap-1.5">
-              <div className="flex items-baseline justify-between gap-3 text-[15px]">
-                <p className="min-w-0">
-                  <span className="font-semibold text-text">{row.label}</span>
-                  <span className="text-text-muted">
-                    {" "}
-                    – {formatNutrient(row.current)} /{" "}
-                    {hasGoal ? formatNutrient(row.goal!) : "—"} {row.unit}
-                  </span>
-                </p>
-                <span className="shrink-0 tabular-nums text-text-muted">
-                  {percent}%
-                </span>
-              </div>
+            <li
+              key={macro.key}
+              className={`rounded-row border p-2.5 text-caption ${tintClass(macro.tint)}`}
+            >
+              {macro.label}
+              <p className="mt-0.5 mb-1.5 tabular-nums">
+                <span className="text-heading font-semibold">
+                  {formatNutrient(current)}
+                </span>{" "}
+                / {hasGoal ? formatNutrient(goal!) : "—"}g
+              </p>
               <progress
-                className={`nutrient-progress nutrient-progress--${row.key}`}
-                value={hasGoal ? row.current : 0}
-                max={hasGoal ? row.goal : 1}
-                aria-label={`${row.label} ${percent}%`}
+                className={`nutrient-progress nutrient-progress--${macro.key}`}
+                value={hasGoal ? current : 0}
+                max={hasGoal ? goal : 1}
+                aria-label={`${macro.label} ${percent}%`}
               />
             </li>
           );
@@ -145,16 +159,14 @@ function EntryRow({
       onEdit={() => onEdit(entry)}
       disabled={del.isPending}
     >
-      <div className="flex items-start gap-3 px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[15px] leading-snug text-text">
-            {entry.foodNameSnapshot}
-          </div>
-          <div className="text-[13px] leading-snug text-text-muted">
-            {formatQuantityLabel(entry.quantityValue, entry.quantityUnit)}
-          </div>
-        </div>
-        <div className="shrink-0 text-right text-[15px] tabular-nums">
+      <div className="flex items-baseline gap-2 px-3.5 py-2.5 text-body leading-5">
+        <span className="min-w-0 flex-1 truncate font-medium text-text">
+          {entry.foodNameSnapshot}
+        </span>
+        <span className="max-w-[35%] shrink-0 truncate text-caption text-text-muted">
+          {formatQuantityLabel(entry.quantityValue, entry.quantityUnit)}
+        </span>
+        <div className="w-16 shrink-0 text-right tabular-nums">
           {Math.ceil(entry.caloriesSnapshot)} cal
         </div>
       </div>
@@ -215,55 +227,73 @@ export function DiaryPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex items-center justify-center gap-6">
-        <Link
-          to={`/diary/${day?.prevKey ?? "today"}`}
-          className="flex h-8 w-8 items-center justify-center text-accent"
-          aria-label="Previous day"
-        >
-          <Chevron direction="left" />
-        </Link>
-        <h1 className="min-w-[8rem] text-center text-[17px] font-semibold">
+      <header className="flex items-center justify-between">
+        <IconButton label="Previous day" to={`/diary/${day?.prevKey ?? "today"}`}>
+          <Icon name="back" />
+        </IconButton>
+        <h1 className="min-w-[8rem] text-center text-heading font-semibold">
           {day?.label ?? "Diary"}
         </h1>
-        <Link
-          to={`/diary/${day?.nextKey ?? "today"}`}
-          className="flex h-8 w-8 items-center justify-center text-accent"
-          aria-label="Next day"
-        >
-          <Chevron direction="right" />
-        </Link>
+        <IconButton label="Next day" to={`/diary/${day?.nextKey ?? "today"}`}>
+          <Icon name="forward" />
+        </IconButton>
       </header>
 
       {diary.isLoading ? (
-        <p className="text-sm text-text-muted">Loading diary…</p>
+        <p className="text-body text-text-muted">Loading diary…</p>
+      ) : diary.isError ? (
+        <ErrorBanner>
+          {(diary.error as Error).message || "Could not load diary."}
+        </ErrorBanner>
       ) : day ? (
         <>
-          <DayTargetsCard totals={day.totals} goals={user?.goals ?? null} />
-          <div className="space-y-4">
-            {day.meals.map((group) => (
-              <section key={group.meal}>
-                <h2 className="px-4 pb-2 text-[13px] font-medium uppercase tracking-wide text-text-muted">
-                  {group.label}
-                </h2>
-                <div className="divide-y divide-border overflow-hidden rounded-xl bg-surface">
+          <DaySummaryCard
+            day={day}
+            goals={user?.goals ?? null}
+            name={user?.displayName.split(" ")[0] || null}
+          />
+          <div className="space-y-5">
+            {day.meals.map((group) => {
+              const mealCalories = group.entries.reduce(
+                (sum, entry) => sum + entry.caloriesSnapshot,
+                0,
+              );
+              return (
+                <section key={group.meal}>
+                  <SectionHeader
+                    title={group.label}
+                    meta={
+                      mealCalories > 0
+                        ? `${Math.ceil(mealCalories)} kcal`
+                        : undefined
+                    }
+                    action={
+                      <Link
+                        to={`/diary/${date}?add=${group.meal}`}
+                        className={linkActionClass}
+                        aria-label={`Add food to ${group.label}`}
+                      >
+                        Add
+                      </Link>
+                    }
+                  />
                   {group.entries.length === 0 ? (
-                    <p className="px-4 py-3 text-[15px] text-text-muted">
-                      No foods logged
-                    </p>
+                    <EmptyState>No foods logged</EmptyState>
                   ) : (
-                    group.entries.map((entry) => (
-                      <EntryRow
-                        key={entry.id}
-                        entry={entry}
-                        dateKey={date}
-                        onEdit={setEditingEntry}
-                      />
-                    ))
+                    <div className="flex flex-col gap-1.5">
+                      {group.entries.map((entry) => (
+                        <EntryRow
+                          key={entry.id}
+                          entry={entry}
+                          dateKey={date}
+                          onEdit={setEditingEntry}
+                        />
+                      ))}
+                    </div>
                   )}
-                </div>
-              </section>
-            ))}
+                </section>
+              );
+            })}
           </div>
         </>
       ) : null}

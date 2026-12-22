@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { buttonClass } from "@food-tracker/client/classes";
 
 export function ConsentForm({
   clientName,
@@ -55,31 +56,31 @@ export function ConsentForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[17px] text-text">
+      <p className="text-heading text-text">
         <span className="font-semibold">{clientName}</span> wants access to your
         food tracker data.
       </p>
       {redirectHost ? (
-        <p className="text-sm text-text-muted">
+        <p className="text-body text-text-soft">
           Approving sends access to{" "}
           <span className="font-mono font-medium text-text">{redirectHost}</span>.
           Only continue if you recognize this address.
         </p>
       ) : null}
       {scopes.length > 0 ? (
-        <ul className="list-disc space-y-1 pl-5 text-sm text-text-muted">
+        <ul className="list-disc space-y-1 pl-5 text-body text-text-soft">
           {scopes.map((scope) => (
             <li key={scope}>{scope}</li>
           ))}
         </ul>
       ) : null}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? <p className="text-body text-danger">{error}</p> : null}
       <div className="flex gap-3">
         <button
           type="button"
           disabled={busy !== null}
           onClick={() => void decide(true)}
-          className="flex-1 rounded-xl bg-accent px-4 py-3 text-[17px] font-semibold text-white disabled:opacity-60"
+          className={`${buttonClass()} flex-1`}
         >
           {busy === "approve" ? "Approving…" : "Approve"}
         </button>
@@ -87,7 +88,7 @@ export function ConsentForm({
           type="button"
           disabled={busy !== null}
           onClick={() => void decide(false)}
-          className="flex-1 rounded-xl bg-surface px-4 py-3 text-[17px] font-semibold text-text disabled:opacity-60"
+          className={`${buttonClass("secondary")} flex-1`}
         >
           {busy === "deny" ? "Denying…" : "Deny"}
         </button>

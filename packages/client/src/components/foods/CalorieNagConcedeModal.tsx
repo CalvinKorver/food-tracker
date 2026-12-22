@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { useDimmedThemeColor } from "../../hooks/useDimmedThemeColor";
+import { buttonClass } from "../ui/kit";
 
 type CalorieNagConcedeModalProps = {
   onDismiss: () => void;
@@ -39,7 +40,7 @@ export function CalorieNagConcedeModal({
       />
 
       <motion.div
-        className="relative flex w-full max-w-sm flex-col gap-5 rounded-3xl bg-bg px-5 pt-6 pb-5 shadow-2xl"
+        className="relative flex w-full max-w-sm flex-col gap-5 rounded-card border border-border bg-surface px-5 pt-6 pb-5 shadow-2xl"
         initial={
           reduceMotion
             ? { opacity: 0 }
@@ -51,11 +52,11 @@ export function CalorieNagConcedeModal({
         <div className="flex flex-col gap-2">
           <h2
             id="nag-concede-title"
-            className="text-xl font-semibold tracking-tight text-text"
+            className="text-title font-semibold tracking-tight text-text"
           >
             Alright, fine.
           </h2>
-          <p className="text-[15px] leading-relaxed text-text-muted">
+          <p className="text-body leading-relaxed text-text-soft">
             Hope you make better choices next time.
           </p>
         </div>
@@ -63,7 +64,7 @@ export function CalorieNagConcedeModal({
         <motion.button
           type="button"
           onClick={onDismiss}
-          className="w-full rounded-2xl bg-accent-teal px-3 py-3.5 text-center text-sm font-semibold text-white transition hover:opacity-90"
+          className={`${buttonClass()} w-full`}
           whileTap={reduceMotion ? undefined : { scale: 0.96 }}
         >
           Okay bye ✌️

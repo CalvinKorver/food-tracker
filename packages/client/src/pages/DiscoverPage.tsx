@@ -7,6 +7,15 @@ import type {
 import { formatNutrient } from "@food-tracker/domain";
 import { useApi } from "../config";
 import { CalorieDeltaChart } from "../components/discover/CalorieDeltaChart";
+import {
+  Chip,
+  ErrorBanner,
+  PageHeader,
+  buttonClass,
+  cardClass,
+  linkActionClass,
+  tintClass,
+} from "../components/ui/kit";
 
 function buildDeterministicFallback(window: DiscoverWindowDto): string | null {
   if (!window.averages || window.loggedDaysCount === 0) return null;
@@ -74,21 +83,22 @@ function SummaryCard({
     : null;
 
   return (
-    <section className="rounded-xl bg-surface p-4">
+    <section className={cardClass}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[12px] font-semibold uppercase tracking-wide text-text-muted">
-          7-Day Summary
-        </h2>
-        <span className="rounded-full bg-surface-hover px-2.5 py-0.5 text-[12px] font-medium tabular-nums text-text-muted">
-          {window.loggedDaysCount} of 7 days logged
-        </span>
+        <h2 className="text-heading font-semibold">7-day summary</h2>
+        <Chip>{window.loggedDaysCount} of 7 days logged</Chip>
       </div>
 
-      <div className="mt-2.5">
+      <div
+        className={`mt-3 rounded-row border px-3.5 py-3 ${tintClass("lavender")}`}
+      >
         {window.loggedDaysCount === 0 ? (
-          <p className="text-[15px] leading-relaxed text-text-muted">
+          <p className="text-body leading-relaxed text-text-soft">
             No completed days logged over the past week yet.{" "}
-            <Link to="/diary/today" className="font-medium text-accent">
+            <Link
+              to="/diary/today"
+              className={`${linkActionClass} font-medium`}
+            >
               Log meals in your diary →
             </Link>
           </p>
@@ -97,12 +107,12 @@ function SummaryCard({
             className="flex animate-pulse flex-col gap-2 py-0.5"
             aria-label="Generating 7-day summary"
           >
-            <div className="h-3.5 w-full rounded bg-surface-hover" />
-            <div className="h-3.5 w-11/12 rounded bg-surface-hover" />
-            <div className="h-3.5 w-3/4 rounded bg-surface-hover" />
+            <div className="h-3.5 w-full rounded bg-lavender-border" />
+            <div className="h-3.5 w-11/12 rounded bg-lavender-border" />
+            <div className="h-3.5 w-3/4 rounded bg-lavender-border" />
           </div>
         ) : (
-          <p className="text-[15px] leading-relaxed text-text">
+          <p className="text-body leading-relaxed text-text">
             {readyText ?? fallbackText}
           </p>
         )}
@@ -112,16 +122,16 @@ function SummaryCard({
         <div className="mt-3.5 grid grid-cols-4 gap-2 border-t border-border pt-3">
           {macroItems.map((item) => (
             <div key={item.label} className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
+              <div className="flex items-center gap-1.5 text-caption text-text-muted">
                 <span
                   className="h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{ backgroundColor: item.color }}
                 />
                 <span className="truncate">{item.label}</span>
               </div>
-              <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-text">
+              <p className="mt-0.5 text-heading font-semibold tabular-nums text-text">
                 {item.value}
-                <span className="ml-0.5 text-[12px] font-normal text-text-muted">
+                <span className="ml-0.5 text-caption font-normal text-text-muted">
                   {item.unit}
                 </span>
               </p>
@@ -135,17 +145,15 @@ function SummaryCard({
 
 function NoCalorieGoalCard() {
   return (
-    <section className="rounded-xl bg-surface p-4">
-      <p className="text-[12px] font-semibold uppercase tracking-wide text-text-muted">
-        Calorie Balance
-      </p>
-      <p className="mt-1.5 text-[15px] leading-relaxed text-text-muted">
+    <section className={cardClass}>
+      <p className="text-heading font-semibold">Calorie balance</p>
+      <p className="mt-1.5 text-body leading-relaxed text-text-soft">
         Set a daily calorie target to track your 7-day surplus or deficit and
         average daily balance.
       </p>
       <Link
         to="/more/goals"
-        className="mt-3 inline-flex rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white"
+        className={`${buttonClass("primary", "md")} mt-3`}
       >
         Set calorie goal
       </Link>
@@ -167,25 +175,23 @@ export function DiscoverPage() {
   });
 
   return (
-    <div className="flex flex-col gap-4 pt-1">
-      <header className="flex items-baseline justify-between gap-3">
-        <h1 className="text-lg font-semibold tracking-tight">Discover</h1>
-        {discover.data ? (
-          <span className="text-[13px] tabular-nums text-text-muted">
-            {discover.data.rangeLabel}
-          </span>
-        ) : null}
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Discover"
+        actions={
+          discover.data ? <Chip>{discover.data.rangeLabel}</Chip> : undefined
+        }
+      />
 
       {discover.isLoading ? (
         <div className="flex flex-col gap-4">
-          <div className="h-36 animate-pulse rounded-xl bg-surface" />
-          <div className="h-72 animate-pulse rounded-xl bg-surface" />
+          <div className="h-36 animate-pulse rounded-card bg-surface" />
+          <div className="h-72 animate-pulse rounded-card bg-surface" />
         </div>
       ) : discover.isError ? (
-        <p className="rounded-xl bg-danger/15 px-4 py-3 text-sm text-danger">
+        <ErrorBanner>
           {(discover.error as Error).message || "Could not load Discover."}
-        </p>
+        </ErrorBanner>
       ) : discover.data ? (
         <>
           <SummaryCard

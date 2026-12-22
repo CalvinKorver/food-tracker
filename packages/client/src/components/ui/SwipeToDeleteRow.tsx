@@ -18,7 +18,6 @@ type SwipeToDeleteRowProps = {
   onDelete: () => Promise<unknown>;
   onEdit?: () => void;
   disabled?: boolean;
-  className?: string;
 };
 
 /**
@@ -31,7 +30,6 @@ export function SwipeToDeleteRow({
   onDelete,
   onEdit,
   disabled = false,
-  className = "",
 }: SwipeToDeleteRowProps) {
   const id = useId();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -54,7 +52,8 @@ export function SwipeToDeleteRow({
     el.style.transition = animate
       ? "transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1)"
       : "none";
-    el.style.transform = `translate3d(${next}px,0,0)`;
+    // At rest drop the layer: a composited row at x=0 lets the action strips bleed at its edge.
+    el.style.transform = next === 0 ? "" : `translate3d(${next}px,0,0)`;
   }, []);
 
   const snapTo = useCallback(
@@ -121,7 +120,6 @@ export function SwipeToDeleteRow({
     widthRef.current = containerRef.current?.offsetWidth ?? 300;
     startXRef.current = event.clientX;
     startYRef.current = event.clientY;
-    foregroundRef.current?.setPointerCapture(event.pointerId);
     window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: id }));
   };
 
@@ -137,6 +135,9 @@ export function SwipeToDeleteRow({
         draggingRef.current = false;
         return;
       }
+      // Capture only once it's a swipe; capturing on pointerdown retargets
+      // the click, so taps on links/buttons inside the row would do nothing.
+      foregroundRef.current?.setPointerCapture(event.pointerId);
     }
     if (lockedRef.current !== "x") return;
 
@@ -178,7 +179,7 @@ export function SwipeToDeleteRow({
   return (
     <div
       ref={containerRef}
-      className={`relative overflow-hidden ${className}`}
+      className="relative overflow-hidden rounded-row border border-border"
     >
       <div
         className="absolute inset-0 flex items-center justify-end bg-danger px-5"
@@ -207,7 +208,7 @@ export function SwipeToDeleteRow({
           <button
             type="button"
             tabIndex={parked === "edit" ? 0 : -1}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-white"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-on-accent"
             aria-label="Edit"
             onClick={(e) => {
               e.preventDefault();
@@ -227,6 +228,8 @@ export function SwipeToDeleteRow({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        // A native link/image drag would steal the swipe.
+        onDragStart={(e) => e.preventDefault()}
       >
         {children}
       </div>

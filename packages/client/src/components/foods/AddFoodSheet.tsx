@@ -18,6 +18,13 @@ import { MEAL_TYPES } from "@food-tracker/contracts";
 import { useApi } from "../../config";
 import { CalorieNagSheet } from "./CalorieNagSheet";
 import { FoodSearchSheet } from "./FoodSearchSheet";
+import {
+  SheetHeader,
+  buttonClass,
+  cardClass,
+  fieldLabelClass,
+  inputClass,
+} from "../ui/kit";
 
 export type CalorieNagContext = {
   enabled: boolean;
@@ -232,37 +239,29 @@ export function AddFoodSheet({
       <div className="relative flex h-dvh w-full max-w-[var(--app-max-width)] flex-col overflow-hidden bg-bg shadow-2xl">
         {showServings ? (
           <>
-            <header className="flex items-center justify-between gap-3 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
-              <button
-                type="button"
-                onClick={() => {
-                  if (fromPicker) {
-                    setSelected(null);
-                    setError(null);
-                  } else {
-                    onClose();
-                  }
-                }}
-                className="text-[17px] text-accent"
-              >
-                {fromPicker ? "Back" : "Cancel"}
-              </button>
-              <h2 className="text-[17px] font-semibold">
-                {isEditing ? "Edit entry" : "Servings"}
-              </h2>
-              <span className="w-12" />
-            </header>
+            <SheetHeader
+              leftLabel={fromPicker ? "Back" : "Cancel"}
+              onLeft={() => {
+                if (fromPicker) {
+                  setSelected(null);
+                  setError(null);
+                } else {
+                  onClose();
+                }
+              }}
+              title={isEditing ? "Edit entry" : "Servings"}
+            />
             {resolvingInitial ? (
-              <p className="px-4 pt-6 text-sm text-text-muted">Loading food…</p>
+              <p className="px-4 pt-6 text-body text-text-muted">Loading food…</p>
             ) : (
             <div className="flex flex-1 flex-col gap-4 overflow-auto px-4 pb-8">
               <div>
-                <p className="text-lg font-semibold">{foodName}</p>
+                <p className="text-title font-semibold tracking-tight">{foodName}</p>
                 {foodBrand ? (
-                  <p className="text-sm text-text-muted">{foodBrand}</p>
+                  <p className="text-body text-text-muted">{foodBrand}</p>
                 ) : null}
                 {selected ? (
-                  <p className="mt-1 text-sm text-text-muted">
+                  <p className="mt-1 text-body text-text-muted">
                     {formatQuantityLabel(
                       selected.servingQty,
                       selected.servingUnit,
@@ -270,7 +269,7 @@ export function AddFoodSheet({
                     · {formatNutrient(selected.calories)} kcal / serving
                   </p>
                 ) : editEntry ? (
-                  <p className="mt-1 text-sm text-text-muted">
+                  <p className="mt-1 text-body text-text-muted">
                     Logged as{" "}
                     {formatQuantityLabel(
                       editEntry.quantityValue,
@@ -280,28 +279,28 @@ export function AddFoodSheet({
                 ) : null}
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1.5 text-sm">
-                  <span className="text-text-muted">Amount</span>
+                <label className={fieldLabelClass}>
+                  <span>Amount</span>
                   <input
                     type="number"
                     min="0.01"
                     step="any"
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
-                    className="rounded-xl border border-border bg-surface px-3 py-2.5 text-[17px] text-text outline-none focus:border-accent"
+                    className={inputClass}
                   />
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm">
-                  <span className="text-text-muted">Unit</span>
+                <label className={fieldLabelClass}>
+                  <span>Unit</span>
                   {isEditing && editEntry ? (
-                    <div className="rounded-xl border border-border bg-surface px-3 py-2.5 text-[17px] text-text-muted">
+                    <div className={`${inputClass} text-text-muted`}>
                       {optionLabel(editEntry.quantityUnit)}
                     </div>
                   ) : (
                     <select
                       value={selectedUnit}
                       onChange={(e) => setSelectedUnit(e.target.value)}
-                      className="rounded-xl border border-border bg-surface px-3 py-2.5 text-[17px] text-text outline-none focus:border-accent"
+                      className={inputClass}
                     >
                       {unitOptions.map((unit) => (
                         <option key={unit} value={unit}>
@@ -312,11 +311,9 @@ export function AddFoodSheet({
                   )}
                 </label>
               </div>
-              <div className="rounded-xl bg-surface px-4 py-3">
-                <p className="mb-2 text-[12px] font-medium uppercase tracking-wide text-text-muted">
-                  This entry
-                </p>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[15px]">
+              <div className={cardClass}>
+                <p className="mb-2 text-heading font-semibold">This entry</p>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-body">
                   <span className="text-text-muted">Energy</span>
                   <span className="text-right tabular-nums">
                     {formatNutrient(preview.calories)} kcal
@@ -335,12 +332,12 @@ export function AddFoodSheet({
                   </span>
                 </div>
               </div>
-              <label className="flex flex-col gap-1.5 text-sm">
-                <span className="text-text-muted">Meal</span>
+              <label className={fieldLabelClass}>
+                <span>Meal</span>
                 <select
                   value={pickedMeal}
                   onChange={(e) => setPickedMeal(e.target.value as MealType)}
-                  className="rounded-xl border border-border bg-surface px-3 py-2.5 text-[17px] text-text outline-none focus:border-accent"
+                  className={inputClass}
                 >
                   {MEAL_TYPES.map((m) => (
                     <option key={m} value={m}>
@@ -349,14 +346,14 @@ export function AddFoodSheet({
                   ))}
                 </select>
               </label>
-              {error ? <p className="text-sm text-danger">{error}</p> : null}
+              {error ? <p className="text-body text-danger">{error}</p> : null}
               <button
                 type="button"
                 disabled={saving || !amountValid}
                 onClick={() =>
                   isEditing ? update.mutate() : onConfirmAdd()
                 }
-                className="rounded-xl bg-accent px-4 py-3 text-[17px] font-semibold text-white disabled:opacity-60"
+                className={buttonClass()}
               >
                 {saving
                   ? isEditing

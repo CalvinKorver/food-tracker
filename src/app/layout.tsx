@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
-import "./globals.css";
+import "@food-tracker/client/styles.css";
 
 export const dynamic = "force-dynamic";
 

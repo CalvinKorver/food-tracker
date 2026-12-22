@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { tintClass, type Tint } from "../ui/kit";
 
 type AddOptionsSheetProps = {
   open: boolean;
@@ -11,29 +12,22 @@ type AddOptionsSheetProps = {
 function Tile({
   label,
   icon,
-  color,
-  background,
+  tint,
   onClick,
 }: {
   label: string;
   icon: ReactNode;
-  color: string;
-  background: string;
+  tint: Tint;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex min-w-0 flex-1 flex-col items-center gap-2.5 rounded-xl p-1 transition active:scale-[0.97]"
+      className={`flex min-w-0 flex-1 flex-col items-center gap-2 rounded-row border px-1 py-4 text-accent-ink transition active:scale-[0.97] ${tintClass(tint)}`}
     >
-      <span
-        className="flex h-[4.25rem] w-[4.25rem] max-w-full items-center justify-center rounded-2xl"
-        style={{ color, background }}
-      >
-        {icon}
-      </span>
-      <span className="text-center text-xs font-medium leading-tight text-text">
+      {icon}
+      <span className="text-center text-caption font-medium leading-tight text-text">
         {label}
       </span>
     </button>
@@ -83,21 +77,20 @@ export function AddOptionsSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-options-title"
-        className="absolute bottom-0 w-full max-w-[var(--app-max-width)] rounded-t-2xl border border-border border-b-0 bg-bg-elevated shadow-2xl transition-transform duration-200"
+        className="absolute bottom-0 w-full max-w-[var(--app-max-width)] rounded-t-card border border-border border-b-0 bg-bg-elevated shadow-2xl transition-transform duration-200"
         style={{
           transform: visible ? "translateY(0)" : "translateY(100%)",
           paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))",
         }}
       >
         <div className="px-5 pt-5">
-          <h2 id="add-options-title" className="text-lg font-semibold tracking-tight">
+          <h2 id="add-options-title" className="text-title font-semibold tracking-tight">
             Add to Diary
           </h2>
           <div className="mt-5 flex flex-row gap-2 pb-2">
             <Tile
               label="Search Food"
-              color="#ff9f0a"
-              background="rgba(255, 159, 10, 0.18)"
+              tint="butter"
               onClick={() => pick(onSearchFood)}
               icon={
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -108,8 +101,7 @@ export function AddOptionsSheet({
             />
             <Tile
               label="Scan Barcode"
-              color="#30d158"
-              background="rgba(48, 209, 88, 0.18)"
+              tint="sage"
               onClick={() => pick(onScanBarcode)}
               icon={
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
@@ -119,8 +111,7 @@ export function AddOptionsSheet({
             />
             <Tile
               label="Scan Label"
-              color="#0a84ff"
-              background="rgba(10, 132, 255, 0.18)"
+              tint="lavender"
               onClick={() => pick(onScanLabel)}
               icon={
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

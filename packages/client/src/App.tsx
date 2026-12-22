@@ -44,7 +44,7 @@ function RequireAuth() {
   const { user, loading } = useAuth();
   const location = useLocation();
   if (loading) {
-    return <p className="pt-8 text-sm text-text-muted">Loading…</p>;
+    return <p className="pt-8 text-body text-text-muted">Loading…</p>;
   }
   if (!user) {
     return <Navigate to="/sign-in" replace state={{ from: location.pathname }} />;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../auth";
+import { errorBannerClass } from "./ui/kit";
 
 export function StatusBanners() {
   const queryClient = useQueryClient();
@@ -53,14 +54,14 @@ export function StatusBanners() {
   return (
     <div
       role="status"
-      className="mb-3 rounded-xl bg-danger/15 px-3 py-2 text-sm text-danger"
+      className={`${errorBannerClass} mb-3`}
     >
       <div className="flex items-start justify-between gap-2">
         <p>{message}</p>
         {apiError ? (
           <button
             type="button"
-            className="shrink-0 text-xs font-medium text-danger"
+            className="shrink-0 text-caption font-medium text-danger underline underline-offset-[3px]"
             onClick={() => setApiError(null)}
           >
             Dismiss
