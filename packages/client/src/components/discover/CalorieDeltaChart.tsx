@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { cardClass } from "../ui/kit";
+import { cardClass, linkActionClass } from "../ui/kit";
 import type { DiscoverDayDto } from "@food-tracker/contracts";
 import {
   computeDivergingScale,
@@ -254,7 +254,7 @@ export function CalorieDeltaChart({
           </p>
           <Link
             to={`/diary/${selectedDay.dateKey}`}
-            className="shrink-0 font-medium text-accent-ink underline underline-offset-[3px]"
+            className={`${linkActionClass} font-medium`}
           >
             Diary →
           </Link>

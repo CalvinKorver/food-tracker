@@ -4,6 +4,7 @@ import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import { ConsentForm } from "@/components/auth/ConsentForm";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { cardClass } from "@food-tracker/client/classes";
 
 export default async function ConsentPage({
   searchParams,
@@ -36,7 +37,7 @@ export default async function ConsentPage({
 
   if (!valid) {
     return (
-      <div className="mx-4 mt-8 flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card">
+      <div className={`${cardClass} mx-4 mt-8 flex flex-col gap-4`}>
         <h1 className="text-title font-semibold tracking-tight">Invalid consent request</h1>
         <p className="text-body text-text-soft">
           This authorization request is missing or expired. Start again from
@@ -72,7 +73,7 @@ export default async function ConsentPage({
   }
 
   return (
-    <div className="mx-4 mt-8 flex flex-col gap-6 rounded-card border border-border bg-surface p-5 shadow-card">
+    <div className={`${cardClass} mx-4 mt-8 flex flex-col gap-6`}>
       <h1 className="text-title font-semibold tracking-tight">Authorize access</h1>
       <ConsentForm
         clientName={clientName}

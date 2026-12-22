@@ -13,6 +13,7 @@ import {
   PageHeader,
   buttonClass,
   cardClass,
+  linkActionClass,
   tintClass,
 } from "../components/ui/kit";
 
@@ -96,7 +97,7 @@ function SummaryCard({
             No completed days logged over the past week yet.{" "}
             <Link
               to="/diary/today"
-              className="font-medium text-accent-ink underline underline-offset-[3px]"
+              className={`${linkActionClass} font-medium`}
             >
               Log meals in your diary →
             </Link>

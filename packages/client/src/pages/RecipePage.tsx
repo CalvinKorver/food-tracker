@@ -237,7 +237,7 @@ export function RecipePage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        onBack={() => navigate("/foods")}
+        back="/foods"
         title={isEdit ? "Edit recipe" : "New recipe"}
       />
 
@@ -301,7 +301,6 @@ export function RecipePage() {
                   return (
                     <SwipeToDeleteRow
                       key={item.food.id}
-                      className="rounded-row border border-border"
                       onEdit={() => openEditIngredient(item)}
                       onDelete={async () => {
                         setIngredients((rows) =>

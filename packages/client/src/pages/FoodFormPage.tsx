@@ -8,6 +8,7 @@ import {
   TextField,
   buttonClass,
   cardClass,
+  tintClass,
 } from "../components/ui/kit";
 
 type FormValues = {
@@ -203,7 +204,7 @@ export function FoodFormPage({ mode }: { mode: "create" | "edit" }) {
       />
 
       {barcode ? (
-        <p className="rounded-row border border-butter-border bg-butter px-3.5 py-2.5 text-body text-text">
+        <p className={`rounded-row border px-3.5 py-2.5 text-body ${tintClass("butter")}`}>
           Barcode {barcode} wasn’t found. Enter it once and the next scan will
           find it.
         </p>

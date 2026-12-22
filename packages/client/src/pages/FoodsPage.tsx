@@ -52,7 +52,6 @@ function FoodRow({
 
   return (
     <SwipeToDeleteRow
-      className="rounded-row border border-border"
       onEdit={() => navigate(editPath)}
       onDelete={() => del.mutateAsync()}
       disabled={del.isPending}
@@ -60,7 +59,6 @@ function FoodRow({
       <div className="relative">
         <Link
           to={editPath}
-          draggable={false}
           className="block min-w-0 px-3.5 py-2 pr-12 text-body leading-5 hover:bg-surface-hover"
         >
           <FoodRowSummary food={food} />

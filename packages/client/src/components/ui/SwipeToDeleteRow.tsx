@@ -18,7 +18,6 @@ type SwipeToDeleteRowProps = {
   onDelete: () => Promise<unknown>;
   onEdit?: () => void;
   disabled?: boolean;
-  className?: string;
 };
 
 /**
@@ -31,7 +30,6 @@ export function SwipeToDeleteRow({
   onDelete,
   onEdit,
   disabled = false,
-  className = "",
 }: SwipeToDeleteRowProps) {
   const id = useId();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -181,7 +179,7 @@ export function SwipeToDeleteRow({
   return (
     <div
       ref={containerRef}
-      className={`relative overflow-hidden ${className}`}
+      className="relative overflow-hidden rounded-row border border-border"
     >
       <div
         className="absolute inset-0 flex items-center justify-end bg-danger px-5"
@@ -230,6 +228,8 @@ export function SwipeToDeleteRow({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        // A native link/image drag would steal the swipe.
+        onDragStart={(e) => e.preventDefault()}
       >
         {children}
       </div>

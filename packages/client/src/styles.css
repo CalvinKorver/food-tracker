@@ -161,10 +161,6 @@ progress.nutrient-progress::-moz-progress-bar {
   background: var(--progress-fill);
 }
 
-progress.nutrient-progress--energy {
-  --progress-fill: var(--nutrient-energy);
-}
-
 progress.nutrient-progress--protein {
   --progress-fill: var(--nutrient-protein);
 }

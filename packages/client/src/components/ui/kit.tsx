@@ -1,15 +1,14 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { buttonClass, cardClass, cardFrameClass } from "./classes";
+
+export { buttonClass, cardClass, cardFrameClass };
 
 /*
  * Shared look for the whole app (see design/mockups/today.html).
  * Single-element styles are class strings, so they work on <button>, <Link>
  * or <div> alike; components exist only where there is shared markup.
  */
-
-/** Big white card. */
-export const cardClass =
-  "rounded-card border border-border bg-surface p-5 shadow-card";
 
 /** Compact one-line bordered row (~42px). */
 export const rowCardClass =
@@ -24,21 +23,6 @@ export const inputClass =
 /** <label> wrapping a caption and an input. */
 export const fieldLabelClass =
   "flex flex-col gap-1.5 text-caption text-text-soft";
-
-const BUTTON_VARIANTS = {
-  primary: "bg-accent text-on-accent hover:bg-accent-hover",
-  secondary: "border border-border bg-surface text-text hover:bg-surface-hover",
-  danger: "border border-danger/40 bg-surface text-danger",
-} as const;
-
-export function buttonClass(
-  variant: keyof typeof BUTTON_VARIANTS = "primary",
-  size: "md" | "lg" = "lg",
-) {
-  return `inline-flex items-center justify-center gap-2 rounded-row font-semibold transition active:scale-[0.99] disabled:opacity-50 ${
-    size === "lg" ? "px-4 py-3.5 text-heading" : "px-3.5 py-2 text-body"
-  } ${BUTTON_VARIANTS[variant]}`;
-}
 
 const TINTS = {
   plain: "border-border bg-chip text-text-soft",
@@ -55,16 +39,14 @@ export function tintClass(tint: Tint) {
 
 export function Chip({
   tint = "plain",
-  className = "",
   children,
 }: {
   tint?: Tint;
-  className?: string;
   children: ReactNode;
 }) {
   return (
     <span
-      className={`inline-block shrink-0 rounded-chip border px-2 py-0.5 text-caption tabular-nums ${TINTS[tint]} ${className}`}
+      className={`inline-block shrink-0 rounded-chip border px-2 py-0.5 text-caption tabular-nums ${TINTS[tint]}`}
     >
       {children}
     </span>
@@ -74,41 +56,26 @@ export function Chip({
 const iconButtonClass =
   "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text outline-none transition hover:bg-surface-hover active:scale-95 focus-visible:ring-2 focus-visible:ring-accent/70";
 
-/** 44px round outlined button; a Link when `to` is given. */
+/** 44px round outlined link. */
 export function IconButton({
   label,
   to,
-  state,
-  onClick,
   children,
 }: {
   label: string;
-  to?: string;
-  state?: unknown;
-  onClick?: () => void;
+  to: string;
   children: ReactNode;
 }) {
-  return to ? (
-    <Link to={to} state={state} aria-label={label} className={iconButtonClass}>
+  return (
+    <Link to={to} aria-label={label} className={iconButtonClass}>
       {children}
     </Link>
-  ) : (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className={iconButtonClass}
-    >
-      {children}
-    </button>
   );
 }
 
 const ICON_PATHS = {
   back: "M15 5l-7 7 7 7",
   forward: "M9 5l7 7-7 7",
-  plus: "M12 5v14M5 12h14",
-  close: "M6 6l12 12M18 6 6 18",
 } as const;
 
 export function Icon({
@@ -139,20 +106,16 @@ export function Icon({
 export function PageHeader({
   title,
   back,
-  backState,
-  onBack,
   actions,
 }: {
   title: ReactNode;
   back?: string;
-  backState?: unknown;
-  onBack?: () => void;
   actions?: ReactNode;
 }) {
   return (
     <header className="flex min-h-11 items-center gap-3">
-      {back || onBack ? (
-        <IconButton label="Back" to={back} state={backState} onClick={onBack}>
+      {back ? (
+        <IconButton label="Back" to={back}>
           <Icon name="back" />
         </IconButton>
       ) : null}
@@ -203,31 +166,21 @@ export function EmptyState({ children }: { children: ReactNode }) {
 export const errorBannerClass =
   "rounded-row border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-body text-danger";
 
-export function ErrorBanner({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function ErrorBanner({ children }: { children: ReactNode }) {
   return (
-    <div role="alert" className={`${errorBannerClass} ${className}`}>
+    <div role="alert" className={errorBannerClass}>
       {children}
     </div>
   );
 }
 
-/** Label above an input, with optional hint/error underneath. */
+/** Label above an input, with optional unit suffix. */
 export function TextField({
   label,
-  error,
-  hint,
   suffix,
   ...input
 }: ComponentProps<"input"> & {
   label: ReactNode;
-  error?: string | null;
-  hint?: ReactNode;
   suffix?: ReactNode;
 }) {
   return (
@@ -239,26 +192,24 @@ export function TextField({
           className={`${inputClass} ${input.className ?? ""}`}
         />
         {suffix ? (
-          <span className="w-9 shrink-0 text-body text-text-muted">{suffix}</span>
+          <span className="w-9 shrink-0 text-body text-text-muted">
+            {suffix}
+          </span>
         ) : null}
       </span>
-      {hint ? <span className="text-text-muted">{hint}</span> : null}
-      {error ? <span className="text-danger">{error}</span> : null}
     </label>
   );
 }
 
-/** Header row of a full-screen sheet: text button left, title, optional right slot. */
+/** Header row of a full-screen sheet: text button left, centered title. */
 export function SheetHeader({
   leftLabel,
   onLeft,
   title,
-  right,
 }: {
   leftLabel: string;
   onLeft: () => void;
   title: ReactNode;
-  right?: ReactNode;
 }) {
   return (
     <header className="grid grid-cols-[5rem_1fr_5rem] items-center gap-2 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -272,7 +223,7 @@ export function SheetHeader({
       <h2 className="truncate text-center text-heading font-semibold">
         {title}
       </h2>
-      <div className="justify-self-end">{right}</div>
+      <div />
     </header>
   );
 }

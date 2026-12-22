@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { buttonClass } from "@food-tracker/client/classes";
 
 export function ConsentForm({
   clientName,
@@ -79,7 +80,7 @@ export function ConsentForm({
           type="button"
           disabled={busy !== null}
           onClick={() => void decide(true)}
-          className="flex-1 rounded-row bg-accent px-4 py-3.5 text-heading font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
+          className={`${buttonClass()} flex-1`}
         >
           {busy === "approve" ? "Approving…" : "Approve"}
         </button>
@@ -87,7 +88,7 @@ export function ConsentForm({
           type="button"
           disabled={busy !== null}
           onClick={() => void decide(false)}
-          className="flex-1 rounded-row border border-border bg-surface px-4 py-3.5 text-heading font-semibold text-text hover:bg-surface-hover disabled:opacity-50"
+          className={`${buttonClass("secondary")} flex-1`}
         >
           {busy === "deny" ? "Denying…" : "Deny"}
         </button>

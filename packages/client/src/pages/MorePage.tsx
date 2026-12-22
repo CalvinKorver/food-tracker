@@ -14,6 +14,7 @@ import {
   SectionHeader,
   rowCardButtonClass,
   rowCardClass,
+  linkActionClass,
 } from "../components/ui/kit";
 
 const THEME_OPTIONS = [
@@ -166,7 +167,7 @@ export function MorePage() {
             <button
               type="button"
               onClick={() => void connectionsQuery.refetch()}
-              className="shrink-0 font-medium text-accent-ink underline underline-offset-[3px]"
+              className={`${linkActionClass} font-medium`}
             >
               Retry
             </button>

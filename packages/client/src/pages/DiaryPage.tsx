@@ -10,6 +10,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   calorieHeadline,
+  formatDayLabel,
   formatNutrient,
   formatQuantityLabel,
   goalPercent,
@@ -17,7 +18,6 @@ import {
   type MealType,
 } from "@food-tracker/domain";
 import type {
-  DayTotals,
   DiaryDayDto,
   DiaryEntryDto,
   FoodListItem,
@@ -46,39 +46,24 @@ function greeting(hour: number) {
   return "Good evening";
 }
 
-function shortDate(dateKey: string) {
-  return new Date(`${dateKey}T12:00:00`).toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-}
-
-const MACROS = [
-  { key: "protein", label: "Protein", tint: "sage" },
-  { key: "carbs", label: "Net carbs", tint: "butter" },
-  { key: "fat", label: "Fat", tint: "lavender" },
-] as const;
-
 function DaySummaryCard({
   day,
-  totals,
   goals,
   name,
 }: {
   day: DiaryDayDto;
-  totals: DayTotals;
   goals: UserGoals | null;
   name: string | null;
 }) {
+  const { totals } = day;
   const calorieGoal = goals?.calorieGoal;
   const energyPercent = goalPercent(totals.calories, calorieGoal);
   const headline = calorieHeadline(totals.calories, calorieGoal);
-  const macros = {
-    protein: { current: totals.proteinG, goal: goals?.proteinGoalG },
-    carbs: { current: totals.netCarbsG, goal: goals?.carbsGoalG },
-    fat: { current: totals.fatG, goal: goals?.fatGoalG },
-  };
+  const macros = [
+    { key: "protein", label: "Protein", tint: "sage", current: totals.proteinG, goal: goals?.proteinGoalG },
+    { key: "carbs", label: "Net carbs", tint: "butter", current: totals.netCarbsG, goal: goals?.carbsGoalG },
+    { key: "fat", label: "Fat", tint: "lavender", current: totals.fatG, goal: goals?.fatGoalG },
+  ] as const;
 
   return (
     <section className={cardClass}>
@@ -97,7 +82,7 @@ function DaySummaryCard({
             <span className="font-semibold text-text">Daily summary</span>
           )}
         </p>
-        <Chip>{shortDate(day.dateKey)}</Chip>
+        <Chip>{formatDayLabel(day.dateKey)}</Chip>
       </div>
 
       <h2 className="mt-3 mb-4 text-display font-semibold tracking-tight">
@@ -111,14 +96,14 @@ function DaySummaryCard({
       </div>
       <progress
         className="striped-progress"
-        value={calorieGoal ? Math.min(totals.calories, calorieGoal) : 0}
+        value={calorieGoal ? totals.calories : 0}
         max={calorieGoal || 1}
         aria-label={`Energy ${energyPercent}%`}
       />
 
       <ul className="mt-3.5 grid grid-cols-3 gap-2">
-        {MACROS.map((macro) => {
-          const { current, goal } = macros[macro.key];
+        {macros.map((macro) => {
+          const { current, goal } = macro;
           const hasGoal = goal != null && goal > 0;
           const percent = goalPercent(current, goal);
           return (
@@ -173,7 +158,6 @@ function EntryRow({
       onDelete={() => del.mutateAsync()}
       onEdit={() => onEdit(entry)}
       disabled={del.isPending}
-      className="rounded-row border border-border"
     >
       <div className="flex items-baseline gap-2 px-3.5 py-2.5 text-body leading-5">
         <span className="min-w-0 flex-1 truncate font-medium text-text">
@@ -265,7 +249,6 @@ export function DiaryPage() {
         <>
           <DaySummaryCard
             day={day}
-            totals={day.totals}
             goals={user?.goals ?? null}
             name={user?.displayName.split(" ")[0] || null}
           />

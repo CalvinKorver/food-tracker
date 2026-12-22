@@ -43,8 +43,8 @@ export function shiftDiaryDate(key: string, deltaDays: number): string {
   return `${y}-${m}-${d}`;
 }
 
-function formatLabel(key: string, isToday: boolean): string {
-  if (isToday) return "Today";
+/** "Tue, Dec 22" */
+export function formatDayLabel(key: string): string {
   const date = dateFromKey(key);
   return new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",
@@ -86,7 +86,7 @@ export function resolveDiaryDate(
     date: dateFromKey(key),
     key,
     isToday,
-    label: formatLabel(key, isToday),
+    label: isToday ? "Today" : formatDayLabel(key),
     prevKey: shiftDiaryDate(key, -1),
     nextKey: shiftDiaryDate(key, 1),
   };

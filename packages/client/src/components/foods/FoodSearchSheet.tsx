@@ -148,7 +148,7 @@ export function FoodSearchSheet({
               key={food.id}
               type="button"
               onClick={() => onSelect(food)}
-              className={`${rowCardButtonClass} py-2`}
+              className={rowCardButtonClass}
             >
               <FoodRowSummary food={food} />
             </button>
@@ -173,15 +173,17 @@ export function FoodSearchSheet({
                   type="button"
                   disabled={selectingRemote}
                   onClick={() => selectUsda.mutate(hit.fdcId)}
-                  className={`${rowCardButtonClass} block py-2`}
+                  className={rowCardButtonClass}
                 >
-                  <div className="truncate font-medium">{hit.displayName}</div>
-                  <div className="truncate text-caption text-text-muted">
-                    {hit.brand ?? hit.dataType ?? "USDA"}
-                    {hit.caloriesPer100g != null
-                      ? ` · ${formatNutrient(hit.caloriesPer100g)} kcal/100g`
-                      : ""}
-                  </div>
+                  <span className="block min-w-0">
+                    <div className="truncate font-medium">{hit.displayName}</div>
+                    <div className="truncate text-caption text-text-muted">
+                      {hit.brand ?? hit.dataType ?? "USDA"}
+                      {hit.caloriesPer100g != null
+                        ? ` · ${formatNutrient(hit.caloriesPer100g)} kcal/100g`
+                        : ""}
+                    </div>
+                  </span>
                 </button>
               ))
             )}
@@ -216,12 +218,14 @@ export function FoodSearchSheet({
                       type="button"
                       disabled={selectingRemote}
                       onClick={() => selectOff.mutate(hit.barcode)}
-                      className={`${rowCardButtonClass} block py-2`}
+                      className={rowCardButtonClass}
                     >
-                      <div className="truncate font-medium">{hit.name}</div>
-                      <div className="truncate text-caption text-text-muted">
-                        {hit.brand ?? "Open Food Facts"}
-                      </div>
+                      <span className="block min-w-0">
+                        <div className="truncate font-medium">{hit.name}</div>
+                        <div className="truncate text-caption text-text-muted">
+                          {hit.brand ?? "Open Food Facts"}
+                        </div>
+                      </span>
                     </button>
                   ))
                 )}

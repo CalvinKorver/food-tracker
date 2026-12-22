@@ -6,7 +6,7 @@ import { useApi } from "../config";
 import {
   PageHeader,
   buttonClass,
-  cardClass,
+  cardFrameClass,
 } from "../components/ui/kit";
 
 const ROWS = [
@@ -52,7 +52,7 @@ export function MealTimesPage() {
           save.mutate();
         }}
       >
-        <div className={`${cardClass} p-0 overflow-hidden`}>
+        <div className={`${cardFrameClass} overflow-hidden`}>
           <div className="grid grid-cols-[1fr_5.5rem_5.5rem] gap-2 border-b border-border px-5 py-2.5 text-caption font-medium text-text-muted">
             <span>Meal</span>
             <span>Start</span>
