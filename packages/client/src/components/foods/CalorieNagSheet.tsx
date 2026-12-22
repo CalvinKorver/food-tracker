@@ -7,6 +7,7 @@ import {
   goalPercent,
 } from "@food-tracker/domain";
 import { useDimmedThemeColor } from "../../hooks/useDimmedThemeColor";
+import { buttonClass } from "../ui/kit";
 
 type CalorieNagSheetProps = {
   dayProteinG: number;
@@ -82,7 +83,7 @@ export function CalorieNagSheet({
 
       <motion.div
         key={step}
-        className="relative flex w-full max-w-sm flex-col gap-5 rounded-3xl bg-bg px-5 pt-6 pb-5 shadow-2xl"
+        className="relative flex w-full max-w-sm flex-col gap-5 rounded-card border border-border bg-surface px-5 pt-6 pb-5 shadow-2xl"
         initial={panelInitial}
         animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
         transition={reduceMotion ? { duration: 0.15 } : SPRING}
@@ -90,18 +91,18 @@ export function CalorieNagSheet({
         <div className="flex flex-col gap-2">
           <h2
             id="calorie-nag-title"
-            className="text-xl font-semibold tracking-tight text-text"
+            className="text-title font-semibold tracking-tight text-text"
           >
             {current.title}
           </h2>
-          <p className="text-[15px] leading-relaxed text-text-muted">
+          <p className="text-body leading-relaxed text-text-soft">
             {current.body}
           </p>
         </div>
 
         {current.showProteinBar && hasProteinGoal ? (
           <div className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-3 text-[15px]">
+            <div className="flex items-baseline justify-between gap-3 text-body">
               <p className="min-w-0">
                 <span className="font-semibold text-text">Protein</span>
                 <span className="text-text-muted">
@@ -125,7 +126,7 @@ export function CalorieNagSheet({
 
         {current.showFatBar && hasFatGoal ? (
           <div className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-3 text-[15px]">
+            <div className="flex items-baseline justify-between gap-3 text-body">
               <p className="min-w-0">
                 <span className="font-semibold text-text">Fat</span>
                 <span className="text-text-muted">
@@ -154,7 +155,7 @@ export function CalorieNagSheet({
                 type="button"
                 disabled={pending}
                 onClick={onDecline}
-                className="rounded-2xl border border-border bg-surface px-3 py-3.5 text-center text-sm font-medium text-text transition hover:bg-surface-hover disabled:opacity-50"
+                className={buttonClass("secondary")}
                 whileTap={reduceMotion ? undefined : { scale: 0.96 }}
               >
                 {current.declineLabel}
@@ -166,7 +167,7 @@ export function CalorieNagSheet({
                 type="button"
                 disabled={pending}
                 onClick={sayYes}
-                className="rounded-2xl bg-accent px-3 py-3.5 text-center text-sm font-semibold text-white transition hover:bg-accent-hover disabled:opacity-50"
+                className={buttonClass()}
                 whileTap={reduceMotion ? undefined : { scale: 0.96 }}
               >
                 {pending && current.allow ? "Logging…" : current.continueLabel}

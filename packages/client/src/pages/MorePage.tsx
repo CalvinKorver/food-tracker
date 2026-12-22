@@ -5,12 +5,30 @@ import type { ThemePreference } from "@food-tracker/domain";
 import { useAuth } from "../auth";
 import { useApi } from "../config";
 import { useTheme } from "../theme/ThemeProvider";
+import {
+  EmptyState,
+  ErrorBanner,
+  Icon,
+  PageHeader,
+  PillTabs,
+  SectionHeader,
+  rowCardButtonClass,
+  rowCardClass,
+} from "../components/ui/kit";
 
-const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
+const THEME_OPTIONS = [
+  ["light", "Light"],
+  ["dark", "Dark"],
+  ["system", "System"],
+] as const satisfies readonly (readonly [ThemePreference, string])[];
+
+function Chevron() {
+  return (
+    <span className="text-text-muted">
+      <Icon name="forward" size={16} />
+    </span>
+  );
+}
 
 export function MorePage() {
   const { user, signOut, refreshUser } = useAuth();
@@ -75,67 +93,45 @@ export function MorePage() {
   });
 
   return (
-    <div className="flex flex-col gap-6 pt-1">
-      <h1 className="text-lg font-semibold tracking-tight">More</h1>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-[17px] font-semibold">Appearance</h2>
-        <p className="text-sm text-text-muted">
-          Follow system settings, or lock light or dark.
-        </p>
-        <div className="flex rounded-xl bg-surface p-1" role="group" aria-label="Appearance">
-          {THEME_OPTIONS.map((option) => {
-            const active = preference === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setPreference(option.value)}
-                className="flex-1 rounded-lg px-3 py-2 text-sm font-medium"
-                style={{
-                  background: active ? "var(--bg-elevated)" : "transparent",
-                  color: active ? "var(--text)" : "var(--text-muted)",
-                  boxShadow: active ? "0 0 0 1px var(--border)" : undefined,
-                }}
-                aria-pressed={active}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+    <div className="flex flex-col gap-6">
+      <PageHeader title="More" />
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-[17px] font-semibold">Settings</h2>
+        <SectionHeader title="Appearance" />
+        <PillTabs
+          label="Appearance"
+          tabs={THEME_OPTIONS}
+          value={preference}
+          onChange={setPreference}
+        />
+      </section>
+
+      <section className="flex flex-col gap-1.5">
+        <SectionHeader title="Settings" />
         <Link
           to="/more/goals"
-          className="flex items-center justify-between rounded-xl bg-surface px-4 py-3.5 text-[17px] hover:bg-surface-hover"
+          className={`${rowCardButtonClass} justify-between py-3`}
         >
           <span>Goals</span>
-          <span className="text-text-muted" aria-hidden>
-            ›
-          </span>
+          <Chevron />
         </Link>
         <Link
           to="/more/meal-times"
-          className="flex items-center justify-between rounded-xl bg-surface px-4 py-3.5 text-[17px] hover:bg-surface-hover"
+          className={`${rowCardButtonClass} justify-between py-3`}
         >
           <span>Meal times</span>
-          <span className="text-text-muted" aria-hidden>
-            ›
-          </span>
+          <Chevron />
         </Link>
         <button
           type="button"
           role="switch"
           aria-checked={user?.calorieNagEnabled ?? false}
           onClick={() => nag.mutate(!(user?.calorieNagEnabled ?? false))}
-          className="flex w-full items-center justify-between rounded-xl bg-surface px-4 py-3.5 text-left hover:bg-surface-hover"
+          className={`${rowCardButtonClass} justify-between`}
         >
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[17px]">Engage nag mode</span>
-            <span className="text-sm text-text-muted">
+            <span>Engage nag mode</span>
+            <span className="text-caption text-text-muted">
               Nag you before logging over your calorie goal
             </span>
           </span>
@@ -158,21 +154,19 @@ export function MorePage() {
         </button>
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-[17px] font-semibold">Connected AI apps</h2>
+      <section className="flex flex-col gap-1.5">
+        <SectionHeader title="Connected AI apps" />
         {connectionsQuery.isLoading ? (
-          <p className="rounded-xl bg-surface px-4 py-3.5 text-sm text-text-muted">
-            Loading connected apps…
-          </p>
+          <EmptyState>Loading connected apps…</EmptyState>
         ) : connectionsQuery.isError ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3.5">
-            <p className="min-w-0 flex-1 text-sm text-danger">
+          <div className={rowCardClass}>
+            <p className="min-w-0 flex-1 text-danger">
               Couldn’t load connected apps: {connectionsQuery.error.message}
             </p>
             <button
               type="button"
               onClick={() => void connectionsQuery.refetch()}
-              className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-accent hover:bg-surface-hover"
+              className="shrink-0 font-medium text-accent-ink underline underline-offset-[3px]"
             >
               Retry
             </button>
@@ -181,12 +175,12 @@ export function MorePage() {
           connectionsQuery.data.connections.map((app) => (
             <div
               key={app.clientId}
-              className="flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3.5"
+              className={rowCardClass}
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[17px] font-medium">{app.name}</p>
+                <p className="truncate font-medium">{app.name}</p>
                 {app.scopes.length > 0 ? (
-                  <p className="truncate text-sm text-text-muted">
+                  <p className="truncate text-caption text-text-muted">
                     {app.scopes.join(", ")}
                   </p>
                 ) : null}
@@ -195,26 +189,23 @@ export function MorePage() {
                 type="button"
                 disabled={disconnectApp.isPending}
                 onClick={() => disconnectApp.mutate(app.clientId)}
-                className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-danger hover:bg-surface-hover disabled:opacity-60"
+                className="shrink-0 font-medium text-danger disabled:opacity-60"
               >
                 Disconnect
               </button>
             </div>
           ))
         ) : (
-          <p className="rounded-xl bg-surface px-4 py-3.5 text-sm text-text-muted">
-            No AI apps currently have access to your account.
-          </p>
+          <EmptyState>No AI apps currently have access to your account.</EmptyState>
         )}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-[17px] font-semibold">Account</h2>
-        <p className="text-sm text-text-muted">{user?.email}</p>
+      <section className="flex flex-col gap-1.5">
+        <SectionHeader title="Account" meta={user?.email} />
         <button
           type="button"
           onClick={() => exportData.mutate()}
-          className="flex w-full items-center justify-between rounded-xl bg-surface px-4 py-3.5 text-left text-[17px] hover:bg-surface-hover"
+          className={`${rowCardButtonClass} py-3`}
         >
           {exportData.isPending ? "Exporting…" : "Export data"}
         </button>
@@ -222,7 +213,7 @@ export function MorePage() {
           type="button"
           disabled={!user?.email || reset.isPending}
           onClick={() => reset.mutate()}
-          className="flex w-full items-center justify-between rounded-xl bg-surface px-4 py-3.5 text-left text-[17px] hover:bg-surface-hover"
+          className={`${rowCardButtonClass} py-3`}
         >
           {reset.isPending ? "Sending…" : "Request password reset"}
         </button>
@@ -234,7 +225,7 @@ export function MorePage() {
             await signOut();
             navigate("/sign-in", { replace: true });
           }}
-          className="flex w-full items-center justify-between rounded-xl bg-surface px-4 py-3.5 text-left text-[17px] text-danger hover:bg-surface-hover"
+          className={`${rowCardButtonClass} py-3 text-danger`}
         >
           {signingOut ? "Signing out…" : "Sign out"}
         </button>
@@ -250,14 +241,14 @@ export function MorePage() {
               destroy.mutate();
             }
           }}
-          className="flex w-full items-center justify-between rounded-xl bg-surface px-4 py-3.5 text-left text-[17px] text-danger hover:bg-surface-hover"
+          className={`${rowCardButtonClass} py-3 text-danger`}
         >
           {destroy.isPending ? "Deleting…" : "Delete account"}
         </button>
       </section>
 
-      {message ? <p className="text-sm text-text-muted">{message}</p> : null}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {message ? <p className="text-body text-text-muted">{message}</p> : null}
+      {error ? <ErrorBanner>{error}</ErrorBanner> : null}
     </div>
   );
 }

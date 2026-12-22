@@ -3,6 +3,7 @@ import { formatNutrient } from "@food-tracker/domain";
 import type { FoodListItem } from "@food-tracker/contracts";
 import type { FoodsTab } from "../../api/client";
 import { useApi } from "../../config";
+import { Chip, inputClass } from "../ui/kit";
 
 /**
  * One food list from the API. The cache key is ["foods", tab], so any
@@ -28,21 +29,26 @@ function sourceLabel(food: FoodListItem): string | null {
   }
 }
 
-/** Name, brand, and "label · serving · kcal" for a food row. */
+/** Two compact lines: name (+ Recipe/Scanned chip), then brand · serving · kcal. */
 export function FoodRowSummary({ food }: { food: FoodListItem }) {
   const label = sourceLabel(food);
   const serving = `${formatNutrient(food.servingQty)} ${food.servingUnit}`;
+  const brand = food.source !== "recipe" ? food.brand : null;
   return (
-    <>
-      <div className="truncate font-medium">{food.name}</div>
-      {food.source !== "recipe" && food.brand ? (
-        <div className="truncate text-xs text-text-muted">{food.brand}</div>
-      ) : null}
-      <div className="mt-0.5 text-sm text-text-muted">
-        {label ? `${label} · ` : ""}
+    <span className="block min-w-0">
+      <span className="flex items-center gap-2">
+        <span className="truncate font-medium">{food.name}</span>
+        {label ? (
+          <Chip tint={food.source === "recipe" ? "lavender" : "sage"}>
+            {label}
+          </Chip>
+        ) : null}
+      </span>
+      <span className="block truncate text-caption text-text-muted">
+        {brand ? `${brand} · ` : ""}
         {serving} · {formatNutrient(food.calories)} kcal
-      </div>
-    </>
+      </span>
+    </span>
   );
 }
 
@@ -72,7 +78,7 @@ export function FoodSearchInput({
         autoFocus={autoFocus}
         autoComplete="off"
         autoCorrect="off"
-        className="w-full appearance-none rounded-xl border border-border bg-surface px-3 py-2.5 pr-10 text-[17px] text-text outline-none focus:border-accent [&::-webkit-search-cancel-button]:hidden"
+        className={`${inputClass} appearance-none pr-10 [&::-webkit-search-cancel-button]:hidden`}
       />
       {value ? (
         <button
@@ -84,36 +90,6 @@ export function FoodSearchInput({
           ✕
         </button>
       ) : null}
-    </div>
-  );
-}
-
-export function FoodTabPills<T extends string>({
-  tabs,
-  value,
-  onChange,
-}: {
-  tabs: readonly (readonly [T, string])[];
-  value: T;
-  onChange: (tab: T) => void;
-}) {
-  return (
-    <div className="flex gap-2">
-      {tabs.map(([id, label]) => (
-        <button
-          key={id}
-          type="button"
-          onClick={() => onChange(id)}
-          aria-pressed={value === id}
-          className="rounded-full px-3 py-1.5 text-sm font-medium"
-          style={{
-            background: value === id ? "var(--surface)" : "transparent",
-            color: value === id ? "var(--text)" : "var(--text-muted)",
-          }}
-        >
-          {label}
-        </button>
-      ))}
     </div>
   );
 }

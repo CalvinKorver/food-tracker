@@ -1,8 +1,14 @@
 import { useMemo, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CustomFoodInputDto, OcrFoodPrefill } from "@food-tracker/contracts";
 import { useApi } from "../config";
+import {
+  PageHeader,
+  TextField,
+  buttonClass,
+  cardClass,
+} from "../components/ui/kit";
 
 type FormValues = {
   name: string;
@@ -83,20 +89,14 @@ function Field({
   required?: boolean;
 }) {
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm text-text-muted">
-        {label}
-        {required ? " *" : ""}
-      </span>
-      <input
-        type={type}
-        required={required}
-        step={type === "number" ? "any" : undefined}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-border bg-bg px-3 py-2.5 text-base text-text outline-none focus:border-accent"
-      />
-    </label>
+    <TextField
+      label={`${label}${required ? " *" : ""}`}
+      type={type}
+      required={required}
+      step={type === "number" ? "any" : undefined}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
   );
 }
 
@@ -196,29 +196,21 @@ export function FoodFormPage({ mode }: { mode: "create" | "edit" }) {
   });
 
   return (
-    <div className="flex flex-col gap-4 pt-1">
-      <header className="flex items-center gap-3">
-        <Link
-          to={mode === "edit" ? "/foods" : returnTo}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-xl text-text-muted hover:bg-surface"
-          aria-label="Back"
-        >
-          ←
-        </Link>
-        <h1 className="text-lg font-semibold tracking-tight">
-          {mode === "edit" ? "Edit food" : "New custom food"}
-        </h1>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        back={mode === "edit" ? "/foods" : returnTo}
+        title={mode === "edit" ? "Edit food" : "New custom food"}
+      />
 
       {barcode ? (
-        <p className="rounded-xl bg-surface px-3 py-2 text-sm text-text-muted">
+        <p className="rounded-row border border-butter-border bg-butter px-3.5 py-2.5 text-body text-text">
           Barcode {barcode} wasn’t found. Enter it once and the next scan will
           find it.
         </p>
       ) : null}
 
       {mode === "edit" && existing.isLoading ? (
-        <p className="text-sm text-text-muted">Loading…</p>
+        <p className="text-body text-text-muted">Loading…</p>
       ) : (
         <form
           className="flex flex-col gap-4"
@@ -227,53 +219,58 @@ export function FoodFormPage({ mode }: { mode: "create" | "edit" }) {
             save.mutate();
           }}
         >
-          <Field label="Name" required value={form.name} onChange={set("name")} />
-          <Field label="Brand" value={form.brand} onChange={set("brand")} />
-          <div className="grid grid-cols-2 gap-3">
+          <section className={`${cardClass} flex flex-col gap-3`}>
+            <Field label="Name" required value={form.name} onChange={set("name")} />
+            <Field label="Brand" value={form.brand} onChange={set("brand")} />
+            <div className="grid grid-cols-2 gap-3">
+              <Field
+                label="Serving size"
+                type="number"
+                required
+                value={form.servingQty}
+                onChange={set("servingQty")}
+              />
+              <Field
+                label="Unit"
+                required
+                value={form.servingUnit}
+                onChange={set("servingUnit")}
+              />
+            </div>
+          </section>
+          <section className={`${cardClass} flex flex-col gap-3`}>
+            <h2 className="text-heading font-semibold">Nutrition per serving</h2>
             <Field
-              label="Serving size"
+              label="Calories"
               type="number"
               required
-              value={form.servingQty}
-              onChange={set("servingQty")}
+              value={form.calories}
+              onChange={set("calories")}
             />
-            <Field
-              label="Unit"
-              required
-              value={form.servingUnit}
-              onChange={set("servingUnit")}
-            />
-          </div>
-          <Field
-            label="Calories"
-            type="number"
-            required
-            value={form.calories}
-            onChange={set("calories")}
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Protein (g)" type="number" value={form.proteinG} onChange={set("proteinG")} />
-            <Field label="Carbs (g)" type="number" value={form.carbsG} onChange={set("carbsG")} />
-            <Field label="Fat (g)" type="number" value={form.fatG} onChange={set("fatG")} />
-            <Field label="Fiber (g)" type="number" value={form.fiberG} onChange={set("fiberG")} />
-            <Field label="Sugar (g)" type="number" value={form.sugarG} onChange={set("sugarG")} />
-            <Field label="Sodium (mg)" type="number" value={form.sodiumMg} onChange={set("sodiumMg")} />
-            <Field label="Sat fat (g)" type="number" value={form.satFatG} onChange={set("satFatG")} />
-            <Field label="Trans fat (g)" type="number" value={form.transFatG} onChange={set("transFatG")} />
-            <Field
-              label="Cholesterol (mg)"
-              type="number"
-              value={form.cholesterolMg}
-              onChange={set("cholesterolMg")}
-            />
-          </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Protein (g)" type="number" value={form.proteinG} onChange={set("proteinG")} />
+              <Field label="Carbs (g)" type="number" value={form.carbsG} onChange={set("carbsG")} />
+              <Field label="Fat (g)" type="number" value={form.fatG} onChange={set("fatG")} />
+              <Field label="Fiber (g)" type="number" value={form.fiberG} onChange={set("fiberG")} />
+              <Field label="Sugar (g)" type="number" value={form.sugarG} onChange={set("sugarG")} />
+              <Field label="Sodium (mg)" type="number" value={form.sodiumMg} onChange={set("sodiumMg")} />
+              <Field label="Sat fat (g)" type="number" value={form.satFatG} onChange={set("satFatG")} />
+              <Field label="Trans fat (g)" type="number" value={form.transFatG} onChange={set("transFatG")} />
+              <Field
+                label="Cholesterol (mg)"
+                type="number"
+                value={form.cholesterolMg}
+                onChange={set("cholesterolMg")}
+              />
+            </div>
+          </section>
           {save.error ? (
-            <p className="text-sm text-danger">{(save.error as Error).message}</p>
+            <p className="text-body text-danger">{(save.error as Error).message}</p>
           ) : null}
           <button
             type="submit"
             disabled={save.isPending}
-            className="w-full rounded-2xl bg-accent py-3.5 text-base font-semibold text-white disabled:opacity-50"
+            className={`${buttonClass()} w-full`}
           >
             {save.isPending ? "Saving…" : mode === "create" ? "Create food" : "Save changes"}
           </button>
@@ -281,7 +278,7 @@ export function FoodFormPage({ mode }: { mode: "create" | "edit" }) {
             <button
               type="button"
               disabled={remove.isPending}
-              className="w-full rounded-2xl border border-danger/40 py-3 text-sm font-medium text-danger disabled:opacity-50"
+              className={`${buttonClass("danger", "md")} w-full`}
               onClick={() => {
                 if (confirm("Delete this food?")) remove.mutate();
               }}

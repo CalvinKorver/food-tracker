@@ -8,6 +8,7 @@ import { useAuth } from "../../auth";
 import { useApi } from "../../config";
 import { usePlatform } from "../../platform";
 import { StatusBanners } from "../StatusBanners";
+import { errorBannerClass } from "../ui/kit";
 import { AddOptionsSheet } from "./AddOptionsSheet";
 import { BottomNav } from "./BottomNav";
 
@@ -110,7 +111,7 @@ export function AppShell() {
         >
           <StatusBanners />
           {busy ? (
-            <p className="mb-3 rounded-xl bg-danger/15 px-3 py-2 text-sm text-danger">
+            <p className={`${errorBannerClass} mb-3`}>
               {busy}
             </p>
           ) : null}

@@ -17,6 +17,17 @@ import type { FoodListItem } from "@food-tracker/contracts";
 import { useApi } from "../config";
 import { FoodSearchSheet } from "../components/foods/FoodSearchSheet";
 import { SwipeToDeleteRow } from "../components/ui/SwipeToDeleteRow";
+import {
+  EmptyState,
+  ErrorBanner,
+  PageHeader,
+  SectionHeader,
+  SheetHeader,
+  buttonClass,
+  cardClass,
+  fieldLabelClass,
+  inputClass,
+} from "../components/ui/kit";
 
 type Draft = {
   food: FoodListItem;
@@ -224,71 +235,62 @@ export function RecipePage() {
     isEdit && id ? `/foods/recipes/${id}/edit` : "/foods/recipes/new";
 
   return (
-    <div className="flex flex-col gap-4 pt-1">
-      <header className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => navigate("/foods")}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-xl text-text-muted hover:bg-surface"
-          aria-label="Back"
-        >
-          ←
-        </button>
-        <h1 className="text-lg font-semibold tracking-tight">
-          {isEdit ? "Edit recipe" : "New recipe"}
-        </h1>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        onBack={() => navigate("/foods")}
+        title={isEdit ? "Edit recipe" : "New recipe"}
+      />
 
       {isEdit && existing.isLoading ? (
-        <p className="text-sm text-text-muted">Loading recipe…</p>
+        <p className="text-body text-text-muted">Loading recipe…</p>
       ) : isEdit && existing.isError ? (
-        <p className="text-sm text-danger">
-          {(existing.error as Error).message}
-        </p>
+        <ErrorBanner>{(existing.error as Error).message}</ErrorBanner>
       ) : (
         <>
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="text-text-muted">Name</span>
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="rounded-xl border border-border bg-surface px-3 py-2.5 text-[17px] outline-none focus:border-accent"
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="text-text-muted">Servings per recipe</span>
-            <input
-              type="number"
-              min="0.01"
-              step="any"
-              value={servings}
-              onChange={(e) => setServings(e.target.value)}
-              className="rounded-xl border border-border bg-surface px-3 py-2.5 text-[17px] outline-none focus:border-accent"
-            />
-          </label>
+          <section className={`${cardClass} flex flex-col gap-3`}>
+            <label className={fieldLabelClass}>
+              <span>Name</span>
+              <input
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className={inputClass}
+              />
+            </label>
+            <label className={fieldLabelClass}>
+              <span>Servings per recipe</span>
+              <input
+                type="number"
+                min="0.01"
+                step="any"
+                value={servings}
+                onChange={(e) => setServings(e.target.value)}
+                className={inputClass}
+              />
+            </label>
+          </section>
 
           <section>
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-[17px] font-semibold">Ingredients</h2>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingIngredient(false);
-                  setSelected(null);
-                  setPicking(true);
-                }}
-                className="text-sm font-medium text-accent"
-              >
-                + Add
-              </button>
-            </div>
+            <SectionHeader
+              title="Ingredients"
+              action={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingIngredient(false);
+                    setSelected(null);
+                    setPicking(true);
+                  }}
+                  className={buttonClass("secondary", "md")}
+                >
+                  + Add
+                </button>
+              }
+            />
             {ingredients.length === 0 ? (
-              <p className="rounded-xl bg-surface px-4 py-3 text-sm text-text-muted">
-                Search your foods or USDA to add ingredients.
-              </p>
+              <EmptyState>Search your foods or USDA to add ingredients.</EmptyState>
             ) : (
-              <div className="overflow-hidden rounded-xl bg-surface">
+              <div className="flex flex-col gap-1.5">
                 {ingredients.map((item) => {
                   const unit = quantityUnitFromMode(
                     item.unitMode,
@@ -299,7 +301,7 @@ export function RecipePage() {
                   return (
                     <SwipeToDeleteRow
                       key={item.food.id}
-                      className="border-b border-border last:border-b-0"
+                      className="rounded-row border border-border"
                       onEdit={() => openEditIngredient(item)}
                       onDelete={async () => {
                         setIngredients((rows) =>
@@ -310,13 +312,13 @@ export function RecipePage() {
                       <button
                         type="button"
                         onClick={() => openEditIngredient(item)}
-                        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-hover"
+                        className="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-body leading-5 hover:bg-surface-hover"
                       >
                         <div className="min-w-0">
                           <div className="truncate font-medium">
                             {item.food.name}
                           </div>
-                          <div className="text-sm text-text-muted">
+                          <div className="truncate text-caption text-text-muted">
                             {formatQuantityLabel(item.quantity, unit)} ·{" "}
                             {formatNutrient(n.calories)} kcal ·{" "}
                             {formatNutrient(n.proteinG)}g P ·{" "}
@@ -330,7 +332,7 @@ export function RecipePage() {
                 })}
               </div>
             )}
-            <p className="mt-2 text-sm text-text-muted">
+            <p className="mt-2 px-1 text-caption text-text-muted">
               Total {formatNutrient(totals.calories)} kcal ·{" "}
               {formatNutrient(totals.proteinG)}g P ·{" "}
               {formatNutrient(totals.netCarbsG)}g C ·{" "}
@@ -339,7 +341,7 @@ export function RecipePage() {
           </section>
 
           {save.error ? (
-            <p className="text-sm text-danger">
+            <p className="text-body text-danger">
               {(save.error as Error).message}
             </p>
           ) : null}
@@ -353,7 +355,7 @@ export function RecipePage() {
               !(Number(servings) > 0)
             }
             onClick={() => save.mutate()}
-            className="rounded-xl bg-accent px-4 py-3 text-[17px] font-semibold text-white disabled:opacity-60"
+            className={buttonClass()}
           >
             {save.isPending
               ? isEdit
@@ -371,26 +373,20 @@ export function RecipePage() {
           <div className="flex h-dvh w-full max-w-[var(--app-max-width)] flex-col overflow-hidden bg-bg">
             {selected ? (
               <>
-                <header className="flex items-center justify-between gap-3 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      editingIngredient ? closePicker() : setSelected(null)
-                    }
-                    className="text-[17px] text-accent"
-                  >
-                    {editingIngredient ? "Cancel" : "Back"}
-                  </button>
-                  <h2 className="text-[17px] font-semibold">Amount</h2>
-                  <span className="w-12" />
-                </header>
+                <SheetHeader
+                  leftLabel={editingIngredient ? "Cancel" : "Back"}
+                  onLeft={() =>
+                    editingIngredient ? closePicker() : setSelected(null)
+                  }
+                  title="Amount"
+                />
                 <div className="flex flex-1 flex-col gap-4 overflow-auto px-4 pb-8">
                   <div>
-                    <p className="text-lg font-semibold">{selected.name}</p>
+                    <p className="text-title font-semibold tracking-tight">{selected.name}</p>
                     {selected.brand ? (
-                      <p className="text-sm text-text-muted">{selected.brand}</p>
+                      <p className="text-body text-text-muted">{selected.brand}</p>
                     ) : null}
-                    <p className="mt-1 text-sm text-text-muted">
+                    <p className="mt-1 text-body text-text-muted">
                       {formatQuantityLabel(
                         selected.servingQty,
                         selected.servingUnit,
@@ -399,23 +395,23 @@ export function RecipePage() {
                     </p>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <label className="flex flex-col gap-1.5 text-sm">
-                      <span className="text-text-muted">Amount</span>
+                    <label className={fieldLabelClass}>
+                      <span>Amount</span>
                       <input
                         type="number"
                         min="0.01"
                         step="any"
                         value={quantity}
                         onChange={(e) => setQuantity(e.target.value)}
-                        className="rounded-xl border border-border bg-surface px-3 py-2.5 text-[17px] outline-none focus:border-accent"
+                        className={inputClass}
                       />
                     </label>
-                    <label className="flex flex-col gap-1.5 text-sm">
-                      <span className="text-text-muted">Unit</span>
+                    <label className={fieldLabelClass}>
+                      <span>Unit</span>
                       <select
                         value={selectedUnit}
                         onChange={(e) => setSelectedUnit(e.target.value)}
-                        className="rounded-xl border border-border bg-surface px-3 py-2.5 text-[17px] outline-none focus:border-accent"
+                        className={inputClass}
                       >
                         {unitOptions.map((unit) => (
                           <option key={unit} value={unit}>
@@ -425,11 +421,11 @@ export function RecipePage() {
                       </select>
                     </label>
                   </div>
-                  <div className="rounded-xl bg-surface px-4 py-3">
-                    <p className="mb-2 text-[12px] font-medium uppercase tracking-wide text-text-muted">
+                  <div className={cardClass}>
+                    <p className="mb-2 text-heading font-semibold">
                       This ingredient
                     </p>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[15px]">
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-body">
                       <span className="text-text-muted">Energy</span>
                       <span className="text-right tabular-nums">
                         {formatNutrient(preview.calories)} kcal
@@ -452,7 +448,7 @@ export function RecipePage() {
                     type="button"
                     disabled={!amountValid}
                     onClick={commitIngredient}
-                    className="rounded-xl bg-accent px-4 py-3 text-[17px] font-semibold text-white disabled:opacity-60"
+                    className={buttonClass()}
                   >
                     {editingIngredient ? "Update ingredient" : "Add ingredient"}
                   </button>

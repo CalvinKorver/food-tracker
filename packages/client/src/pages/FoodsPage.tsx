@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { matchesFoodQuery } from "@food-tracker/domain";
@@ -7,10 +7,16 @@ import { useApi } from "../config";
 import {
   FoodRowSummary,
   FoodSearchInput,
-  FoodTabPills,
   useFoodList,
 } from "../components/foods/FoodListParts";
 import { SwipeToDeleteRow } from "../components/ui/SwipeToDeleteRow";
+import {
+  EmptyState,
+  PillTabs,
+  ErrorBanner,
+  PageHeader,
+  buttonClass,
+} from "../components/ui/kit";
 
 type FoodsView = "all" | "favorites";
 
@@ -18,14 +24,6 @@ const FOODS_VIEWS = [
   ["all", "All"],
   ["favorites", "Favorites"],
 ] as const;
-
-function EmptyBox({ children }: { children: ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-dashed border-border bg-surface/60 px-4 py-10 text-center text-sm text-text-muted">
-      {children}
-    </div>
-  );
-}
 
 function FoodRow({
   food,
@@ -54,15 +52,16 @@ function FoodRow({
 
   return (
     <SwipeToDeleteRow
-      className="border-b border-border last:border-b-0"
+      className="rounded-row border border-border"
       onEdit={() => navigate(editPath)}
       onDelete={() => del.mutateAsync()}
       disabled={del.isPending}
     >
-      <div className="relative bg-surface">
+      <div className="relative">
         <Link
           to={editPath}
-          className="block min-w-0 px-4 py-3 pr-14 hover:bg-surface-hover"
+          draggable={false}
+          className="block min-w-0 px-3.5 py-2 pr-12 text-body leading-5 hover:bg-surface-hover"
         >
           <FoodRowSummary food={food} />
         </Link>
@@ -74,7 +73,7 @@ function FoodRow({
             e.stopPropagation();
             fav.mutate();
           }}
-          className="absolute right-1 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-lg"
+          className="absolute right-0.5 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-heading"
           aria-label={food.isFavorite ? "Remove favorite" : "Add favorite"}
         >
           <span
@@ -109,24 +108,23 @@ export function FoodsPage() {
   const hasFoods = (foods.data?.length ?? 0) > 0;
 
   return (
-    <div className="flex flex-col gap-4 pt-1">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold tracking-tight">Foods</h1>
-        <div className="flex gap-2">
-          <Link
-            to="/foods/new"
-            className="rounded-full bg-accent px-3 py-1.5 text-sm font-semibold text-white"
-          >
-            Custom
-          </Link>
-          <Link
-            to="/foods/recipes/new"
-            className="rounded-full bg-accent px-3 py-1.5 text-sm font-semibold text-white"
-          >
-            Recipe
-          </Link>
-        </div>
-      </header>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Foods"
+        actions={
+          <>
+            <Link to="/foods/new" className={buttonClass("secondary", "md")}>
+              + Food
+            </Link>
+            <Link
+              to="/foods/recipes/new"
+              className={buttonClass("secondary", "md")}
+            >
+              + Recipe
+            </Link>
+          </>
+        }
+      />
 
       {hasFoods ? (
         <div className="flex flex-col gap-3">
@@ -135,30 +133,28 @@ export function FoodsPage() {
             onChange={setQuery}
             placeholder="Search your foods"
           />
-          <FoodTabPills tabs={FOODS_VIEWS} value={view} onChange={setView} />
+          <PillTabs tabs={FOODS_VIEWS} value={view} onChange={setView} />
         </div>
       ) : null}
 
       {deleteError ? (
-        <p className="rounded-xl bg-danger/15 px-3 py-2 text-sm text-danger">
-          {deleteError}
-        </p>
+        <ErrorBanner>{deleteError}</ErrorBanner>
       ) : null}
 
       {foods.isLoading ? (
-        <p className="text-sm text-text-muted">Loading foods…</p>
+        <p className="text-body text-text-muted">Loading foods…</p>
       ) : !hasFoods ? (
-        <EmptyBox>No custom foods yet</EmptyBox>
+        <EmptyState>No custom foods yet</EmptyState>
       ) : visible.length === 0 ? (
-        <EmptyBox>
+        <EmptyState>
           {trimmed
             ? view === "favorites"
               ? `No favorites match “${trimmed}”`
               : `No foods match “${trimmed}”`
             : "No favorites yet — tap ☆ on a food to add one."}
-        </EmptyBox>
+        </EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-2xl bg-surface">
+        <div className="flex flex-col gap-1.5">
           {visible.map((food) => (
             <FoodRow
               key={food.id}

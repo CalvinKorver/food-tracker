@@ -1,7 +1,47 @@
 @import "tailwindcss";
 @source "./**/*.{ts,tsx}";
 
+/* Light is the default theme; palette sampled from design/references. */
 :root,
+html.light {
+  --bg: #f6f6f6;
+  --bg-elevated: #ffffff;
+  --surface: #ffffff;
+  --surface-hover: #f0f0f0;
+  --border: #e6e6e6;
+  --text: #1a1a1a;
+  --text-soft: #5c5c5c;
+  --text-muted: #848484;
+  --accent: #417468;
+  --accent-hover: #2d4942;
+  --accent-ink: #2d4942;
+  --on-accent: #ffffff;
+  --danger: #c0473b;
+  --chip: #f5f5f5;
+  --sage: #daebe4;
+  --sage-border: #c6ddd3;
+  --butter: #faedcd;
+  --butter-border: #efdcaa;
+  --lavender: #f2f0fd;
+  --lavender-border: #d5d1ea;
+  --stripe: #f0f0f0;
+  --nutrient-energy: var(--accent);
+  --nutrient-protein: #5f9c86;
+  --nutrient-carbs: #d9a53f;
+  --nutrient-fat: #8b7fd1;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    system-ui, sans-serif;
+  --nav-height: 6rem;
+  --app-max-width: 28rem;
+  --glass-fill: rgb(255 255 255 / 0.94);
+  --glass-fill-blur: rgb(255 255 255 / 0.72);
+  --glass-border: #e6e6e6;
+  --glass-highlight: rgb(255 255 255 / 0.7);
+  --glass-blob: rgb(65 116 104 / 0.1);
+  --glass-shadow: rgb(0 0 0 / 0.08);
+  color-scheme: light;
+}
+
 html.dark {
   --bg: #000000;
   --bg-elevated: #1c1c1e;
@@ -9,19 +49,25 @@ html.dark {
   --surface-hover: #2c2c2e;
   --border: #2c2c2e;
   --text: #ffffff;
+  --text-soft: #c7c7cc;
   --text-muted: #8e8e93;
-  --accent: #0a84ff;
-  --accent-hover: #409cff;
-  --accent-teal: #30d158;
+  --accent: #6fae9b;
+  --accent-hover: #8cc2b1;
+  --accent-ink: #8cc2b1;
+  --on-accent: #0b1f1a;
   --danger: #ff453a;
-  --nutrient-energy: var(--accent-teal);
-  --nutrient-protein: var(--accent);
-  --nutrient-carbs: #ff9f0a;
-  --nutrient-fat: #ffd60a;
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    system-ui, sans-serif;
-  --nav-height: 6rem;
-  --app-max-width: 28rem;
+  --chip: #2c2c2e;
+  --sage: rgb(111 174 155 / 0.22);
+  --sage-border: rgb(111 174 155 / 0.35);
+  --butter: rgb(217 165 63 / 0.2);
+  --butter-border: rgb(217 165 63 / 0.35);
+  --lavender: rgb(139 127 209 / 0.22);
+  --lavender-border: rgb(139 127 209 / 0.38);
+  --stripe: #2c2c2e;
+  --nutrient-energy: var(--accent);
+  --nutrient-protein: #6fae9b;
+  --nutrient-carbs: #e0b25a;
+  --nutrient-fat: #a59ae0;
   --glass-fill: rgb(28 28 30 / 0.92);
   --glass-fill-blur: rgb(255 255 255 / 0.1);
   --glass-border: rgb(255 255 255 / 0.18);
@@ -31,31 +77,6 @@ html.dark {
   color-scheme: dark;
 }
 
-html.light {
-  --bg: #f2f2f7;
-  --bg-elevated: #ffffff;
-  --surface: #ffffff;
-  --surface-hover: #e5e5ea;
-  --border: #d1d1d6;
-  --text: #000000;
-  --text-muted: #8e8e93;
-  --accent: #007aff;
-  --accent-hover: #0066d6;
-  --accent-teal: #34c759;
-  --danger: #ff3b30;
-  --nutrient-energy: var(--accent-teal);
-  --nutrient-protein: var(--accent);
-  --nutrient-carbs: #ff9500;
-  --nutrient-fat: #ffcc00;
-  --glass-fill: rgb(255 255 255 / 0.92);
-  --glass-fill-blur: rgb(255 255 255 / 0.45);
-  --glass-border: rgb(255 255 255 / 0.55);
-  --glass-highlight: rgb(255 255 255 / 0.7);
-  --glass-blob: rgb(0 0 0 / 0.08);
-  --glass-shadow: rgb(0 0 0 / 0.18);
-  color-scheme: light;
-}
-
 @theme inline {
   --color-bg: var(--bg);
   --color-bg-elevated: var(--bg-elevated);
@@ -63,12 +84,38 @@ html.light {
   --color-surface-hover: var(--surface-hover);
   --color-border: var(--border);
   --color-text: var(--text);
+  --color-text-soft: var(--text-soft);
   --color-text-muted: var(--text-muted);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+  --color-chip: var(--chip);
+  --color-sage: var(--sage);
+  --color-sage-border: var(--sage-border);
+  --color-butter: var(--butter);
+  --color-butter-border: var(--butter-border);
+  --color-lavender: var(--lavender);
+  --color-lavender-border: var(--lavender-border);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
-  --color-accent-teal: var(--accent-teal);
   --color-danger: var(--danger);
   --font-sans: var(--font-ui);
+
+  --radius-card: 28px;
+  --radius-row: 16px;
+  --radius-chip: 8px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.05);
+  --shadow-fab: 0 6px 14px rgb(65 116 104 / 0.35);
+
+  --text-display: 26px;
+  --text-display--line-height: 1.25;
+  --text-title: 22px;
+  --text-title--line-height: 1.25;
+  --text-heading: 17px;
+  --text-heading--line-height: 1.35;
+  --text-body: 15px;
+  --text-body--line-height: 1.35;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.3;
 }
 
 * {
@@ -128,6 +175,34 @@ progress.nutrient-progress--carbs {
 
 progress.nutrient-progress--fat {
   --progress-fill: var(--nutrient-fat);
+}
+
+/* Big "how far along" bar: sage fill over a striped track. */
+progress.striped-progress {
+  display: block;
+  width: 100%;
+  height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  overflow: hidden;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--surface) 0 6px,
+    var(--stripe) 6px 9px
+  );
+  accent-color: var(--sage);
+}
+
+progress.striped-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.striped-progress::-webkit-progress-value {
+  background: var(--sage);
+}
+
+progress.striped-progress::-moz-progress-bar {
+  background: var(--sage);
 }
 
 .liquid-glass {

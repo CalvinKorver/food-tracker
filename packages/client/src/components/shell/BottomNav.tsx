@@ -36,7 +36,7 @@ function NavIcon({
     width: 24,
     height: 24,
     viewBox: "0 0 24 24",
-    fill: active ? "var(--text)" : "var(--text-muted)",
+    fill: active ? "var(--accent)" : "var(--text-muted)",
     fillRule: "evenodd" as const,
     "aria-hidden": true as const,
   };
@@ -118,7 +118,7 @@ export function BottomNav({ onAdd }: { onAdd?: () => void }) {
             type="button"
             onClick={onAdd}
             aria-label="Add food"
-            className="flex h-full w-full items-center justify-center rounded-full py-1 text-text outline-none transition active:scale-95 focus-visible:ring-2 focus-visible:ring-accent/70"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-on-accent shadow-fab outline-none transition active:scale-95 focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2"
           >
             <svg
               width="24"

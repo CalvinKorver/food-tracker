@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
+import {
+  ErrorBanner,
+  TextField,
+  buttonClass,
+  cardClass,
+} from "../components/ui/kit";
 
 export function SignInPage() {
   const { user, loading, signInWithEmail } = useAuth();
@@ -28,11 +34,11 @@ export function SignInPage() {
   }, [from, isServerConsentRoute, loading, user]);
 
   if (loading) {
-    return <p className="pt-8 text-sm text-text-muted">Loading…</p>;
+    return <p className="pt-8 text-body text-text-muted">Loading…</p>;
   }
   if (user) {
     if (isServerConsentRoute) {
-      return <p className="pt-8 text-sm text-text-muted">Redirecting…</p>;
+      return <p className="pt-8 text-body text-text-muted">Redirecting…</p>;
     }
     return <Navigate to={from} replace />;
   }
@@ -52,39 +58,29 @@ export function SignInPage() {
 
   return (
     <div className="flex flex-col gap-6 pt-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Hungry</h1>
-        <p className="mt-2 text-sm text-text-muted">Sign in to continue.</p>
+      <div className="px-1">
+        <h1 className="text-display font-semibold tracking-tight">Hungry</h1>
+        <p className="mt-1 text-body text-text-soft">Sign in to continue.</p>
       </div>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="text-text-muted">Email</span>
-          <input
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="rounded-xl border border-border bg-surface px-3 py-2.5 text-[17px] text-text outline-none focus:border-accent"
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="text-text-muted">Password</span>
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="rounded-xl border border-border bg-surface px-3 py-2.5 text-[17px] text-text outline-none focus:border-accent"
-          />
-        </label>
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-xl bg-accent px-4 py-3 text-[17px] font-semibold text-white disabled:opacity-60"
-        >
+      <form onSubmit={onSubmit} className={`${cardClass} flex flex-col gap-4`}>
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="username"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <TextField
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {error ? <ErrorBanner>{error}</ErrorBanner> : null}
+        <button type="submit" disabled={pending} className={buttonClass()}>
           {pending ? "Signing in…" : "Sign in"}
         </button>
       </form>

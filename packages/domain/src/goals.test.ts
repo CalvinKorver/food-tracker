@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  calorieHeadline,
   macroCalories,
   macroPercents,
   macrosMatchCalories,
@@ -79,5 +80,26 @@ describe("goalPercent", () => {
     expect(goalPercent(100, null)).toBe(0);
     expect(goalPercent(50, 100)).toBe(50);
     expect(goalPercent(110, 100)).toBe(110);
+  });
+});
+
+describe("calorieHeadline", () => {
+  it("shows calories left under the goal", () => {
+    expect(calorieHeadline(860, 2100)).toEqual({
+      primary: "1,240",
+      secondary: "of 2,100 kcal left",
+    });
+  });
+  it("shows calories over the goal", () => {
+    expect(calorieHeadline(2250.4, 2100)).toEqual({
+      primary: "150",
+      secondary: "kcal over 2,100 goal",
+    });
+  });
+  it("falls back to calories eaten without a goal", () => {
+    expect(calorieHeadline(512, null)).toEqual({
+      primary: "512",
+      secondary: "kcal eaten",
+    });
   });
 });

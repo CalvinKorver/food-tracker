@@ -36,9 +36,9 @@ export default async function ConsentPage({
 
   if (!valid) {
     return (
-      <div className="flex flex-col gap-4 pt-8">
-        <h1 className="text-lg font-semibold">Invalid consent request</h1>
-        <p className="text-sm text-text-muted">
+      <div className="mx-4 mt-8 flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-card">
+        <h1 className="text-title font-semibold tracking-tight">Invalid consent request</h1>
+        <p className="text-body text-text-soft">
           This authorization request is missing or expired. Start again from
           Claude, ChatGPT, or Gemini.
         </p>
@@ -72,8 +72,8 @@ export default async function ConsentPage({
   }
 
   return (
-    <div className="flex flex-col gap-6 pt-8">
-      <h1 className="text-lg font-semibold tracking-tight">Authorize access</h1>
+    <div className="mx-4 mt-8 flex flex-col gap-6 rounded-card border border-border bg-surface p-5 shadow-card">
+      <h1 className="text-title font-semibold tracking-tight">Authorize access</h1>
       <ConsentForm
         clientName={clientName}
         redirectHost={redirectHost}
