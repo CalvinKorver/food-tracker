@@ -55,3 +55,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
 }
+
+// Main.storyboard uses this as the root view controller.
+class AppViewController: CAPBridgeViewController {
+
+    override func capacitorDidLoad() {
+        // iOS 26+ draws its own fade under the status bar, which turns white when the phone is in light mode
+        // and the app is in dark mode. styles.css paints that strip in the theme's background instead.
+        if #available(iOS 26.0, *) {
+            webView?.scrollView.topEdgeEffect.isHidden = true
+        }
+    }
+
+}
