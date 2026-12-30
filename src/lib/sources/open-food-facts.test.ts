@@ -218,6 +218,26 @@ describe("searchOffProducts", () => {
     );
   });
 
+  it.each([
+    [["xx:aldi"], "aldi"],
+    [["xx:nutella", "xx:Ferrero"], "nutella, Ferrero"],
+    ["xx:Mc donalds", "Mc donalds"],
+    [["7-eleven", "Foxx: Foods"], "7-eleven, Foxx: Foods"],
+    [["xx:"], null],
+    [undefined, null],
+  ])("strips the xx: language prefix from brands %j", async (brands, brand) => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        hits: [{ code: "4069365342602", product_name: "Wrap", brands }],
+      }),
+    });
+
+    const foods = await searchOffProducts("wrap", fetchMock);
+    expect(foods[0]?.brand).toBe(brand);
+  });
+
   it("throws when OFF search HTTP fails", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: false,
