@@ -200,6 +200,21 @@ type OffSearchALiciousResponse = {
 const OFF_SEARCH_PAGE_SIZE = 20;
 
 /**
+ * Search-a-licious brands → display text. Unlike the product API, it returns
+ * tags with a language prefix, "xx:" meaning no particular language
+ * ("xx:Ferrero").
+ */
+function formatSearchBrands(raw: string | string[] | undefined): string | null {
+  const brands = Array.isArray(raw) ? raw : [raw ?? ""];
+  return (
+    brands
+      .map((brand) => String(brand).trim().replace(/^xx:\s*/i, ""))
+      .filter(Boolean)
+      .join(", ") || null
+  );
+}
+
+/**
  * Full-text search via Search-a-licious.
  * world.openfoodfacts.org/cgi/search.pl is currently returning 503.
  */
@@ -245,11 +260,7 @@ export async function searchOffProducts(
     const barcode = String(hit.code ?? "").trim();
     const name = String(hit.product_name ?? "").trim();
     if (!barcode || !name) continue;
-    const brandRaw = hit.brands;
-    const brand = Array.isArray(brandRaw)
-      ? brandRaw.map(String).filter(Boolean).join(", ") || null
-      : String(brandRaw ?? "").trim() || null;
-    foods.push({ barcode, name, brand });
+    foods.push({ barcode, name, brand: formatSearchBrands(hit.brands) });
   }
   return foods;
 }
