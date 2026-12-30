@@ -38,7 +38,6 @@ const NEUTRAL_WORDS = new Set(
 );
 
 type ParsedName = {
-  all: Set<string>;
   food: Set<string>;
   preps: Set<string>;
   neutral: Set<string>;
@@ -58,7 +57,7 @@ function parseName(text: string): ParsedName {
     else if (NEUTRAL_WORDS.has(word)) neutral.add(word);
     else food.add(word);
   }
-  return { all: new Set(words), food, preps, neutral };
+  return { food, preps, neutral };
 }
 
 /** "Egg salad with dill, chilled" is a salad: last food word of its first part. */
@@ -88,8 +87,8 @@ export function matchFoodName(
   if (wanted.preps.size > 0 && name.preps.size > 0) {
     if (![...wanted.preps].some((p) => name.preps.has(p))) return null;
   }
-  if (wanted.all.has("cooked") && name.preps.has("raw")) return null;
-  if (wanted.preps.has("raw") && name.all.has("cooked")) return null;
+  if (wanted.neutral.has("cooked") && name.preps.has("raw")) return null;
+  if (wanted.preps.has("raw") && name.neutral.has("cooked")) return null;
 
   // Brand words inside the name ("Fage Greek Yogurt") don't change the food.
   const ignorable = new Set([...brand].filter((w) => !wanted.food.has(w)));

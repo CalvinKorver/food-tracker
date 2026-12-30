@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  foodMultiplier,
   formatNutrient,
   formatQuantityLabel,
   modeFromSelected,
   netCarbs,
   optionLabel,
-  quantityMultiplier,
   quantityUnitFromMode,
   SERVING_UNIT_KEY,
   unitOptionsFor,
@@ -52,19 +52,7 @@ const ZERO_NUTRIENTS: Nutrients = {
 
 function ingredientNutrients(item: Draft): Nutrients {
   try {
-    const mult = quantityMultiplier(
-      item.quantity,
-      item.unitMode,
-      item.food.servingQty,
-      item.food.servingsPerRecipe,
-      item.unitMode === "food"
-        ? {
-            foodServingUnit: item.food.servingUnit,
-            selectedUnit: item.selectedUnit,
-            portions: item.food.portions,
-          }
-        : undefined,
-    );
+    const mult = foodMultiplier(item.food, item);
     return {
       calories: item.food.calories * mult,
       proteinG: item.food.proteinG * mult,

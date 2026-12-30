@@ -1,3 +1,5 @@
+import { QUANTITY_UNIT_MODES } from "@food-tracker/contracts";
+import type { ResolvedAmount } from "@food-tracker/domain";
 import type { QuantityUnitMode } from "@/lib/quantity";
 
 export type LogFoodItemInput = {
@@ -20,12 +22,7 @@ export type LogFoodItemInput = {
 
 /** How much was eaten, before it is checked against the food's own units. */
 export type LogFoodItemAmount =
-  | {
-      kind: "exact";
-      quantity: number;
-      unitMode: QuantityUnitMode;
-      selectedUnit?: string;
-    }
+  | ({ kind: "exact" } & ResolvedAmount)
   /** A count such as 2 (eggs), resolved once the food is known. */
   | { kind: "count"; quantity?: number; unit?: string };
 
@@ -84,7 +81,7 @@ function parseAmount(input: LogFoodItemInput): LogFoodItemAmount | string {
     quantity = parsed;
   }
   if (input.unitMode !== undefined) {
-    if (!["serving", "food", "recipe"].includes(input.unitMode)) {
+    if (!QUANTITY_UNIT_MODES.includes(input.unitMode)) {
       return "Invalid unitMode";
     }
     return {
@@ -95,6 +92,35 @@ function parseAmount(input: LogFoodItemInput): LogFoodItemAmount | string {
     };
   }
   return { kind: "count", quantity, unit: input.unit ?? input.selectedUnit };
+}
+
+function parseNewFood(
+  foodName: string,
+  input: LogFoodItemInput,
+): LogFoodItemParseResult {
+  const grams = positiveNumber(input.grams, "grams");
+  if (typeof grams === "string") return { ok: false, error: grams };
+  const calories = nonNegNumber(input.calories, 0);
+  if (typeof calories === "string") return { ok: false, error: calories };
+  const proteinG = nonNegNumber(input.protein, 0);
+  if (typeof proteinG === "string") return { ok: false, error: proteinG };
+  const carbsG = nonNegNumber(input.carbs, 0);
+  if (typeof carbsG === "string") return { ok: false, error: carbsG };
+  const fatG = nonNegNumber(input.fat, 0);
+  if (typeof fatG === "string") return { ok: false, error: fatG };
+
+  return {
+    ok: true,
+    mode: {
+      kind: "adhoc",
+      foodName,
+      grams,
+      calories,
+      proteinG,
+      carbsG,
+      fatG,
+    },
+  };
 }
 
 /** Resolve exactly one identity path for log_food_item. */
@@ -124,42 +150,20 @@ export function parseLogFoodItemInput(
   }
 
   // A name with calories describes a new food; a bare name is looked up.
-  if (!foodName || input.calories === undefined) {
-    if (
-      foodName &&
-      [input.protein, input.carbs, input.fat].some((v) => v !== undefined)
-    ) {
-      return { ok: false, error: "Give calories along with the macros" };
-    }
-    const amount = parseAmount(input);
-    if (typeof amount === "string") return { ok: false, error: amount };
-    if (foodName) return { ok: true, mode: { kind: "name", foodName, amount } };
-    if (fdcId) return { ok: true, mode: { kind: "catalog", fdcId, amount } };
-    if (foodId) return { ok: true, mode: { kind: "existing", foodId, amount } };
-    return { ok: true, mode: { kind: "barcode", barcode, amount } };
+  if (foodName && input.calories !== undefined) {
+    return parseNewFood(foodName, input);
+  }
+  if (
+    foodName &&
+    [input.protein, input.carbs, input.fat].some((v) => v !== undefined)
+  ) {
+    return { ok: false, error: "Give calories along with the macros" };
   }
 
-  const grams = positiveNumber(input.grams, "grams");
-  if (typeof grams === "string") return { ok: false, error: grams };
-  const calories = nonNegNumber(input.calories, 0);
-  if (typeof calories === "string") return { ok: false, error: calories };
-  const proteinG = nonNegNumber(input.protein, 0);
-  if (typeof proteinG === "string") return { ok: false, error: proteinG };
-  const carbsG = nonNegNumber(input.carbs, 0);
-  if (typeof carbsG === "string") return { ok: false, error: carbsG };
-  const fatG = nonNegNumber(input.fat, 0);
-  if (typeof fatG === "string") return { ok: false, error: fatG };
-
-  return {
-    ok: true,
-    mode: {
-      kind: "adhoc",
-      foodName,
-      grams,
-      calories,
-      proteinG,
-      carbsG,
-      fatG,
-    },
-  };
+  const amount = parseAmount(input);
+  if (typeof amount === "string") return { ok: false, error: amount };
+  if (foodName) return { ok: true, mode: { kind: "name", foodName, amount } };
+  if (fdcId) return { ok: true, mode: { kind: "catalog", fdcId, amount } };
+  if (foodId) return { ok: true, mode: { kind: "existing", foodId, amount } };
+  return { ok: true, mode: { kind: "barcode", barcode, amount } };
 }

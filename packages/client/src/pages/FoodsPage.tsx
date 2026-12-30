@@ -9,6 +9,7 @@ import {
   FoodSearchInput,
   useFoodList,
 } from "../components/foods/FoodListParts";
+import { StarButton } from "../components/foods/FavoriteButton";
 import { SwipeToDeleteRow } from "../components/ui/SwipeToDeleteRow";
 import {
   EmptyState,
@@ -20,23 +21,38 @@ import {
 
 type FoodsView = "all" | "favorites" | "scanned";
 
-const FOODS_VIEWS = [
-  ["all", "All"],
-  ["favorites", "Favorites"],
-  ["scanned", "Scanned"],
-] as const;
-
-const VIEW_FILTERS: Record<FoodsView, (food: FoodListItem) => boolean> = {
-  all: () => true,
-  favorites: (food) => food.isFavorite,
-  scanned: (food) => food.source === "barcode",
+const VIEWS: Record<
+  FoodsView,
+  {
+    label: string;
+    noun: string;
+    empty: string;
+    includes: (food: FoodListItem) => boolean;
+  }
+> = {
+  all: {
+    label: "All",
+    noun: "foods",
+    empty: "No custom foods yet",
+    includes: () => true,
+  },
+  favorites: {
+    label: "Favorites",
+    noun: "favorites",
+    empty: "No favorites yet — tap ☆ on a food to add one.",
+    includes: (food) => food.isFavorite,
+  },
+  scanned: {
+    label: "Scanned",
+    noun: "scanned foods",
+    empty: "No scanned foods yet — scan a barcode to add one.",
+    includes: (food) => food.source === "barcode",
+  },
 };
 
-const NOUNS: Record<FoodsView, string> = {
-  all: "foods",
-  favorites: "favorites",
-  scanned: "scanned foods",
-};
+const VIEW_TABS = (Object.keys(VIEWS) as FoodsView[]).map(
+  (view) => [view, VIEWS[view].label] as const,
+);
 
 function FoodRow({
   food,
@@ -76,25 +92,16 @@ function FoodRow({
         >
           <FoodRowSummary food={food} />
         </Link>
-        <button
-          type="button"
+        <StarButton
+          isFavorite={food.isFavorite}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
             fav.mutate();
           }}
-          className="absolute right-0.5 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-heading"
-          aria-label={food.isFavorite ? "Remove favorite" : "Add favorite"}
-        >
-          <span
-            style={{
-              color: food.isFavorite ? "var(--accent)" : "var(--text-muted)",
-            }}
-          >
-            {food.isFavorite ? "★" : "☆"}
-          </span>
-        </button>
+          className="absolute right-0.5 top-1/2 z-10 -translate-y-1/2 text-heading"
+        />
       </div>
     </SwipeToDeleteRow>
   );
@@ -111,7 +118,7 @@ export function FoodsPage() {
   const visible = useMemo(
     () =>
       (foods.data ?? []).filter(
-        (f) => VIEW_FILTERS[view](f) && matchesFoodQuery(f, trimmed),
+        (f) => VIEWS[view].includes(f) && matchesFoodQuery(f, trimmed),
       ),
     [foods.data, view, trimmed],
   );
@@ -143,7 +150,7 @@ export function FoodsPage() {
             onChange={setQuery}
             placeholder="Search your foods"
           />
-          <PillTabs tabs={FOODS_VIEWS} value={view} onChange={setView} />
+          <PillTabs tabs={VIEW_TABS} value={view} onChange={setView} />
         </div>
       ) : null}
 
@@ -154,14 +161,12 @@ export function FoodsPage() {
       {foods.isLoading ? (
         <p className="text-body text-text-muted">Loading foods…</p>
       ) : !hasFoods ? (
-        <EmptyState>No custom foods yet</EmptyState>
+        <EmptyState>{VIEWS.all.empty}</EmptyState>
       ) : visible.length === 0 ? (
         <EmptyState>
           {trimmed
-            ? `No ${NOUNS[view]} match “${trimmed}”`
-            : view === "favorites"
-              ? "No favorites yet — tap ☆ on a food to add one."
-              : "No scanned foods yet — scan a barcode to add one."}
+            ? `No ${VIEWS[view].noun} match “${trimmed}”`
+            : VIEWS[view].empty}
         </EmptyState>
       ) : (
         <div className="flex flex-col gap-1.5">

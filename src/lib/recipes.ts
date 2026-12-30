@@ -6,7 +6,7 @@ import {
   type FoodPortionOption,
 } from "@/lib/food-shared";
 import {
-  quantityMultiplier,
+  foodMultiplier,
   quantityUnitFromMode,
   unitModeFromQuantityUnit,
   type QuantityUnitMode,
@@ -66,19 +66,7 @@ export function computeRecipeTotals(
   };
 
   for (const item of ingredients) {
-    const multiplier = quantityMultiplier(
-      item.quantity,
-      item.unitMode,
-      item.food.servingQty,
-      item.food.servingsPerRecipe,
-      item.unitMode === "food"
-        ? {
-            foodServingUnit: item.food.servingUnit,
-            selectedUnit: item.selectedUnit ?? item.food.servingUnit,
-            portions: item.food.portions,
-          }
-        : undefined,
-    );
+    const multiplier = foodMultiplier(item.food, item);
     totals.calories += item.food.calories * multiplier;
     totals.proteinG += item.food.proteinG * multiplier;
     totals.carbsG += item.food.carbsG * multiplier;
@@ -181,19 +169,7 @@ async function prepareRecipeMutation(
       item.unitMode === "food"
         ? (item.selectedUnit ?? food.servingUnit)
         : undefined;
-    const servings = quantityMultiplier(
-      item.quantity,
-      item.unitMode,
-      food.servingQty,
-      food.servingsPerRecipe,
-      item.unitMode === "food"
-        ? {
-            foodServingUnit: food.servingUnit,
-            selectedUnit,
-            portions: food.portions,
-          }
-        : undefined,
-    );
+    const servings = foodMultiplier(food, item);
     return {
       food,
       quantity: item.quantity,

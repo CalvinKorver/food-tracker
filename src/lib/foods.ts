@@ -8,7 +8,7 @@ import {
   type FoodListItem,
 } from "@/lib/food-shared";
 import {
-  quantityMultiplier,
+  foodMultiplier,
   quantityUnitFromMode,
   type QuantityUnitMode,
 } from "@/lib/quantity";
@@ -103,33 +103,19 @@ export async function listAllCustomFoods(
  * (any source, including Open Food Facts from barcode scans).
  */
 export async function listAllFoods(userId: string): Promise<FoodListItem[]> {
-  const favorites = await favoriteIdsFor(userId);
-  const [customs, logged] = await Promise.all([
+  const [favorites, foods] = await Promise.all([
+    favoriteIdsFor(userId),
     prisma.food.findMany({
       where: {
-        userId,
-        source: { in: [...USER_FOOD_SOURCES] },
+        OR: [
+          { userId, source: { in: [...USER_FOOD_SOURCES] } },
+          { entries: { some: { userId } } },
+        ],
       },
       select: FOOD_SELECT,
     }),
-    prisma.foodEntry.findMany({
-      where: { userId },
-      distinct: ["foodId"],
-      select: { food: { select: FOOD_SELECT } },
-    }),
   ]);
-
-  const byId = new Map<string, FoodRow>();
-  for (const food of customs) {
-    byId.set(food.id, food);
-  }
-  for (const entry of logged) {
-    byId.set(entry.food.id, entry.food);
-  }
-
-  const foods = [...byId.values()].sort((a, b) =>
-    a.name.localeCompare(b.name),
-  );
+  foods.sort((a, b) => a.name.localeCompare(b.name));
   return withFavoriteFlag(foods, favorites);
 }
 
@@ -226,20 +212,16 @@ export function barcodeVariants(code: string): string[] {
   return [...variants];
 }
 
-async function findUserFoodByBarcode(userId: string, code: string) {
-  return prisma.food.findFirst({
-    where: { userId, barcode: { in: barcodeVariants(code) } },
-    select: FOOD_SELECT,
-    orderBy: { createdAt: "asc" },
-  });
-}
-
 /** The user's own food with this barcode, without calling Open Food Facts. */
 export async function getUserFoodByBarcode(
   userId: string,
   code: string,
 ): Promise<FoodListItem | null> {
-  const food = await findUserFoodByBarcode(userId, code);
+  const food = await prisma.food.findFirst({
+    where: { userId, barcode: { in: barcodeVariants(code) } },
+    select: FOOD_SELECT,
+    orderBy: { createdAt: "asc" },
+  });
   return food ? withUserFavorite(userId, food) : null;
 }
 
@@ -255,13 +237,21 @@ export async function findOrCreateScannedFood(
   code: string,
 ): Promise<FoodListItem | null> {
   const barcode = code.trim();
-  const existing = await findUserFoodByBarcode(userId, barcode);
-  if (existing) return withUserFavorite(userId, existing);
+  const existing = await getUserFoodByBarcode(userId, barcode);
+  if (existing) return existing;
 
   const { openFoodFactsAdapter } = await import("@/lib/sources/open-food-facts");
   const normalized = await openFoodFactsAdapter.getByBarcode(barcode);
-  if (!normalized) return null;
+  return normalized ? saveScannedFood(userId, barcode, normalized) : null;
+}
 
+/** Save a product fetched from Open Food Facts as the user's own food. */
+export async function saveScannedFood(
+  userId: string,
+  code: string,
+  normalized: NormalizedFood,
+): Promise<FoodListItem> {
+  const barcode = code.trim();
   try {
     const food = await prisma.food.create({
       data: {
@@ -292,8 +282,8 @@ export async function findOrCreateScannedFood(
       err instanceof Prisma.PrismaClientKnownRequestError &&
       err.code === "P2002"
     ) {
-      const raced = await findUserFoodByBarcode(userId, barcode);
-      if (raced) return withUserFavorite(userId, raced);
+      const raced = await getUserFoodByBarcode(userId, barcode);
+      if (raced) return raced;
     }
     throw err;
   }
@@ -492,6 +482,7 @@ export async function createFoodEntry(input: {
       id: input.foodId,
       OR: [{ userId: input.userId }, { userId: null }],
     },
+    select: FOOD_SELECT,
   });
 
   if (!food) {
@@ -502,18 +493,12 @@ export async function createFoodEntry(input: {
     input.unitMode === "food"
       ? (input.selectedUnit ?? food.servingUnit)
       : undefined;
-  const s = quantityMultiplier(
-    input.quantity,
-    input.unitMode,
-    food.servingQty,
-    food.servingsPerRecipe,
-    input.unitMode === "food"
-      ? {
-          foodServingUnit: food.servingUnit,
-          selectedUnit,
-          portions: portionsFromNutrientsExtra(food.nutrientsExtra),
-        }
-      : undefined,
+  const s = foodMultiplier(
+    {
+      ...food,
+      portions: portionsFromNutrientsExtra(food.nutrientsExtra),
+    },
+    input,
   );
   const quantityUnit = quantityUnitFromMode(
     input.unitMode,

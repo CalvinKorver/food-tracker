@@ -10,17 +10,22 @@ import { prisma } from "@/lib/db";
 import { isMealType, type FoodListItem } from "@/lib/food-shared";
 import {
   getUserFoodByBarcode,
-  searchFoods,
   updateFoodEntry,
 } from "@/lib/foods";
 import { goalsFromUser, parseGoalInput } from "@/lib/goals";
-import { matchSavedFoods } from "@/lib/mcp/find-food";
+import {
+  searchPackaged,
+  searchSavedFoods,
+  searchUsda,
+  usdaThenPackaged,
+} from "@/lib/mcp/find-food";
 import { logFood } from "@/lib/mcp/log-food";
 import { parseLogFoodItemInput } from "@/lib/mcp/log-food-item";
 import {
   mealWindowsFromUser,
   suggestedMealInTimeZone,
 } from "@/lib/meal-windows";
+import type { NormalizedFood } from "@/lib/sources/types";
 import type { FoodEntry, MealType } from "@/generated/prisma/client";
 
 const READ_SCOPE: ScopeChallengeHandler = (ctx) =>
@@ -69,17 +74,14 @@ function serializeEntry(entry: FoodEntry, dateKey?: string) {
   };
 }
 
-function serializePersonalFood(food: FoodListItem) {
+/** What a food is and what one serving holds, saved or not. */
+function foodFacts(food: FoodListItem | NormalizedFood) {
   return {
-    foodId: food.id,
     name: food.name,
     brand: food.brand,
     source: food.source,
-    isFavorite: food.isFavorite,
     servingQty: food.servingQty,
     servingUnit: food.servingUnit,
-    servingsPerRecipe: food.servingsPerRecipe,
-    portions: food.portions,
     calories: food.calories,
     proteinG: food.proteinG,
     carbsG: food.carbsG,
@@ -88,6 +90,32 @@ function serializePersonalFood(food: FoodListItem) {
     sugarG: food.sugarG,
     sodiumMg: food.sodiumMg,
   };
+}
+
+function serializePersonalFood(food: FoodListItem) {
+  return {
+    foodId: food.id,
+    ...foodFacts(food),
+    isFavorite: food.isFavorite,
+    servingsPerRecipe: food.servingsPerRecipe,
+    portions: food.portions,
+  };
+}
+
+async function usdaResults(query: string) {
+  return (await searchUsda(query)).map((hit) => ({
+    fdcId: hit.fdcId,
+    name: hit.name,
+    displayName: hit.displayName,
+    brand: hit.brand,
+    dataType: hit.dataType,
+    caloriesPer100g: hit.caloriesPer100g,
+    variantCount: hit.variants.length,
+  }));
+}
+
+async function packagedResults(query: string) {
+  return (await searchPackaged(query)).slice(0, 15);
 }
 
 function serializeDiaryDay(
@@ -247,90 +275,40 @@ export function registerFoodTrackerTools(
           );
         }
 
-        const warnings: string[] = [];
-        let personalFoods: ReturnType<typeof serializePersonalFood>[] = [];
-        let usdaFoods: Array<{
-          fdcId: string;
-          name: string;
-          displayName: string;
-          brand: string | null;
-          dataType: string | null;
-          caloriesPer100g: number | null;
-          variantCount: number;
-        }> = [];
-        let packagedFoods: Array<{
-          barcode: string;
-          name: string;
-          brand: string | null;
-        }> = [];
-
+        let personalFoods: FoodListItem[] = [];
         let savedMatchFound = false;
-
         if (effectiveSource === "all" || effectiveSource === "personal") {
-          const [matches, contains] = await Promise.all([
-            trimmed ? matchSavedFoods(user.id, trimmed) : [],
-            searchFoods(user.id, "all", trimmed),
-          ]);
-          const decent = matches.filter((m) => m.level !== "possible");
-          savedMatchFound = decent.length > 0;
-          const rest = [
-            ...matches.filter((m) => m.level === "possible").map((m) => m.food),
-            ...contains,
-          ].sort((a, b) => {
-            if (a.isFavorite !== b.isFavorite) return a.isFavorite ? -1 : 1;
-            return a.name.localeCompare(b.name);
-          });
-          const byId = new Map(
-            [...decent.map((m) => m.food), ...rest].map((f) => [f.id, f]),
-          );
-          personalFoods = [...byId.values()]
-            .slice(0, 20)
-            .map(serializePersonalFood);
+          const saved = await searchSavedFoods(user.id, trimmed);
+          personalFoods = saved.foods.slice(0, 20);
+          savedMatchFound = saved.matched;
         }
 
-        const searchOutside =
-          effectiveSource === "all" && !savedMatchFound && trimmed.length >= 3;
-
-        if (effectiveSource === "usda" || searchOutside) {
-          try {
-            const { searchFdcFoods } = await import("@/lib/sources/usda-fdc");
-            const hits = await searchFdcFoods(trimmed);
-            usdaFoods = hits.map((hit) => ({
-              fdcId: hit.fdcId,
-              name: hit.name,
-              displayName: hit.displayName,
-              brand: hit.brand,
-              dataType: hit.dataType,
-              caloriesPer100g: hit.caloriesPer100g,
-              variantCount: hit.variants.length,
-            }));
-          } catch (err) {
-            if (effectiveSource === "usda") throw err;
-            warnings.push(
-              `USDA search unavailable: ${err instanceof Error ? err.message : String(err)}`,
-            );
-          }
-        }
-
-        if (
-          effectiveSource === "packaged" ||
-          (searchOutside && usdaFoods.length === 0)
+        let usdaFoods: Awaited<ReturnType<typeof usdaResults>> = [];
+        let packagedFoods: Awaited<ReturnType<typeof packagedResults>> = [];
+        let warnings: string[] = [];
+        if (effectiveSource === "usda") {
+          usdaFoods = await usdaResults(trimmed);
+        } else if (effectiveSource === "packaged") {
+          packagedFoods = await packagedResults(trimmed);
+        } else if (
+          effectiveSource === "all" &&
+          !savedMatchFound &&
+          trimmed.length >= 3
         ) {
-          try {
-            const { searchOffProducts } = await import(
-              "@/lib/sources/open-food-facts"
-            );
-            packagedFoods = (await searchOffProducts(trimmed)).slice(0, 15);
-          } catch (err) {
-            if (effectiveSource === "packaged") throw err;
-            warnings.push(
-              `Packaged food search unavailable: ${err instanceof Error ? err.message : String(err)}`,
-            );
-          }
+          ({ warnings } = await usdaThenPackaged(
+            async () => {
+              usdaFoods = await usdaResults(trimmed);
+              return usdaFoods.length > 0 || null;
+            },
+            async () => {
+              packagedFoods = await packagedResults(trimmed);
+              return packagedFoods.length > 0 || null;
+            },
+          ));
         }
 
         return text({
-          personalFoods,
+          personalFoods: personalFoods.map(serializePersonalFood),
           foods: usdaFoods,
           packagedFoods,
           ...(effectiveSource === "all" && savedMatchFound
@@ -378,19 +356,8 @@ export function registerFoodTrackerTools(
           food: {
             foodId: null,
             barcode: product.barcode ?? barcode,
-            name: product.name,
-            brand: product.brand,
-            source: product.source,
+            ...foodFacts(product),
             isFavorite: false,
-            servingQty: product.servingQty,
-            servingUnit: product.servingUnit,
-            calories: product.calories,
-            proteinG: product.proteinG,
-            carbsG: product.carbsG,
-            fatG: product.fatG,
-            fiberG: product.fiberG,
-            sugarG: product.sugarG,
-            sodiumMg: product.sodiumMg,
           },
         });
       } catch (err) {
@@ -491,7 +458,7 @@ export function registerFoodTrackerTools(
             loggedOn: resolved.date,
             dateKey: resolved.key,
             meal,
-            confirmed: args.confirmed === true,
+            confirmed: args.confirmed,
           },
           parsed.mode,
         );

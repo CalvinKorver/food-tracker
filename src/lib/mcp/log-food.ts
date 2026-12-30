@@ -2,6 +2,7 @@ import {
   amountUnitsFor,
   resolveFoodAmount,
   type AmountFood,
+  type AmountResult,
   type ResolvedAmount,
 } from "@food-tracker/domain";
 import type { FoodEntry, MealType } from "@/generated/prisma/client";
@@ -13,12 +14,13 @@ import {
 import {
   addFavorite,
   createFoodEntry,
-  findOrCreateScannedFood,
   getFoodListItem,
   getUserFoodByBarcode,
+  saveScannedFood,
   selectUsdaFood,
 } from "@/lib/foods";
 import {
+  errorMessage,
   findOutsideFoods,
   isSavedFood,
   matchSavedFoods,
@@ -28,18 +30,9 @@ import type {
   LogFoodItemAmount,
   LogFoodItemMode,
 } from "@/lib/mcp/log-food-item";
-import { quantityMultiplier } from "@/lib/quantity";
+import { foodMultiplier } from "@/lib/quantity";
+import type { RecipeNutrientTotals as Nutrition } from "@/lib/recipes";
 import type { NormalizedFood } from "@/lib/sources/types";
-
-type Nutrition = {
-  calories: number;
-  proteinG: number;
-  carbsG: number;
-  fatG: number;
-  fiberG: number;
-  sugarG: number;
-  sodiumMg: number;
-};
 
 /** The fields a food needs to be described and measured, saved or not. */
 type LoggableFood = AmountFood & Nutrition & { brand: string | null };
@@ -72,41 +65,21 @@ function fromNormalized(food: NormalizedFood): LoggableFood {
   };
 }
 
-function multiplier(food: LoggableFood, amount: ResolvedAmount): number {
-  return quantityMultiplier(
-    amount.quantity,
-    amount.unitMode,
-    food.servingQty,
-    food.servingsPerRecipe,
-    amount.unitMode === "food"
-      ? {
-          foodServingUnit: food.servingUnit,
-          selectedUnit: amount.selectedUnit ?? food.servingUnit,
-          portions: food.portions,
-        }
-      : undefined,
-  );
-}
-
-type Measured =
-  | { ok: true; amount: ResolvedAmount }
-  | { ok: false; error: string; units: string[] };
-
 function measure(
   food: LoggableFood,
   amount: LogFoodItemAmount,
   query?: string,
-): Measured {
+): AmountResult {
   if (amount.kind === "count") {
     return resolveFoodAmount(food, { ...amount, query });
   }
   try {
-    multiplier(food, amount);
+    foodMultiplier(food, amount);
     return { ok: true, amount };
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
       units: amountUnitsFor(food),
     };
   }
@@ -126,7 +99,7 @@ function scaled(food: Nutrition, by: number): Nutrition {
 }
 
 /** What one of the counted thing is, e.g. "1 large (50 g)" for an egg. */
-function describeServing(food: LoggableFood, measured: Measured) {
+function describeServing(food: LoggableFood, measured: AmountResult) {
   const base = { serving: `${food.servingQty} ${food.servingUnit}`, by: 1 };
   if (!measured.ok || measured.amount.unitMode !== "food") return base;
   const unit = measured.amount.selectedUnit;
@@ -134,13 +107,13 @@ function describeServing(food: LoggableFood, measured: Measured) {
   if (!portion) return base;
   return {
     serving: `${portion.label} (${portion.grams} g)`,
-    by: multiplier(food, { ...measured.amount, quantity: 1 }),
+    by: foodMultiplier(food, { ...measured.amount, quantity: 1 }),
   };
 }
 
 function preview(
   food: LoggableFood,
-  measured: Measured,
+  measured: AmountResult,
   ctx: LogFoodContext,
   confirmWith: Record<string, unknown>,
 ) {
@@ -160,7 +133,7 @@ function preview(
             quantity: measured.amount.quantity,
             unit: measured.amount.selectedUnit ?? measured.amount.unitMode,
           },
-          total: scaled(food, multiplier(food, measured.amount)),
+          total: scaled(food, foodMultiplier(food, measured.amount)),
         }
       : { amountProblem: measured.error, units: measured.units }),
     date: ctx.dateKey,
@@ -177,7 +150,7 @@ function preview(
 function needsAmount(
   food: LoggableFood,
   foodId: string,
-  measured: Extract<Measured, { ok: false }>,
+  measured: Extract<AmountResult, { ok: false }>,
   ctx: LogFoodContext,
 ) {
   return {
@@ -195,26 +168,18 @@ function needsAmount(
 }
 
 /** The amount fields to repeat on the confirming call. */
-function amountArgs(amount: LogFoodItemAmount): Record<string, unknown> {
-  if (amount.kind === "exact") {
-    return amount.unitMode === "food" && amount.selectedUnit === "g"
-      ? { grams: amount.quantity }
-      : {
-          quantity: amount.quantity,
-          unitMode: amount.unitMode,
-          ...(amount.selectedUnit ? { selectedUnit: amount.selectedUnit } : {}),
-        };
+function amountArgs(
+  measured: AmountResult,
+  asked: LogFoodItemAmount,
+): Record<string, unknown> {
+  const amount = measured.ok ? measured.amount : asked;
+  if (!("unitMode" in amount)) {
+    return { quantity: amount.quantity, unit: amount.unit };
   }
-  return {
-    ...(amount.quantity !== undefined ? { quantity: amount.quantity } : {}),
-    ...(amount.unit ? { unit: amount.unit } : {}),
-  };
-}
-
-function confirmedAmountArgs(measured: Measured, amount: LogFoodItemAmount) {
-  return amountArgs(
-    measured.ok ? { kind: "exact", ...measured.amount } : amount,
-  );
+  const { quantity, unitMode, selectedUnit } = amount;
+  return unitMode === "food" && selectedUnit === "g"
+    ? { grams: quantity }
+    : { quantity, unitMode, selectedUnit };
 }
 
 async function writeEntry(
@@ -239,17 +204,16 @@ async function logKnownFood(
   ctx: LogFoodContext,
   item: FoodListItem,
   amount: LogFoodItemAmount,
-  query?: string,
+  { saved, query }: { saved: boolean; query?: string },
 ): Promise<LogFoodResult> {
   const food = fromListItem(item);
   const measured = measure(food, amount, query);
-  const saved = await isSavedFood(ctx.userId, item);
   if (!saved && !ctx.confirmed) {
     return {
       kind: "pending",
       data: preview(food, measured, ctx, {
         foodId: item.id,
-        ...confirmedAmountArgs(measured, amount),
+        ...amountArgs(measured, amount),
       }),
     };
   }
@@ -265,7 +229,7 @@ async function logByBarcode(
   amount: LogFoodItemAmount,
 ): Promise<LogFoodResult> {
   const saved = await getUserFoodByBarcode(ctx.userId, barcode);
-  if (saved) return logKnownFood(ctx, saved, amount);
+  if (saved) return logKnownFood(ctx, saved, amount, { saved: true });
 
   const { openFoodFactsAdapter } = await import(
     "@/lib/sources/open-food-facts"
@@ -285,12 +249,11 @@ async function logByBarcode(
       kind: "pending",
       data: preview(food, measured, ctx, {
         barcode,
-        ...confirmedAmountArgs(measured, eaten),
+        ...amountArgs(measured, eaten),
       }),
     };
   }
-  const created = await findOrCreateScannedFood(ctx.userId, barcode);
-  if (!created) return { kind: "error", message: "Product not found" };
+  const created = await saveScannedFood(ctx.userId, barcode, product);
   return writeEntry(ctx, created.id, measured.amount, true);
 }
 
@@ -301,7 +264,7 @@ async function logByName(
 ): Promise<LogFoodResult> {
   const pick = pickSavedFood(await matchSavedFoods(ctx.userId, name));
   if (pick.kind === "match") {
-    return logKnownFood(ctx, pick.food, amount, name);
+    return logKnownFood(ctx, pick.food, amount, { saved: true, query: name });
   }
   if (pick.kind === "choose") {
     return {
@@ -349,7 +312,7 @@ async function logByName(
         ...(best.source === "usda_fdc"
           ? { fdcId: best.externalId }
           : { barcode: best.barcode }),
-        ...confirmedAmountArgs(measured, amount),
+        ...amountArgs(measured, amount),
       }),
       alternatives,
       alternativesNote:
@@ -387,12 +350,17 @@ async function logNewFood(
     (m) => m.level === "exact" && sameDensity(m.food, mode),
   );
   if (same) {
-    return logKnownFood(ctx, same.food, {
-      kind: "exact",
-      quantity: mode.grams,
-      unitMode: "food",
-      selectedUnit: "g",
-    });
+    return logKnownFood(
+      ctx,
+      same.food,
+      {
+        kind: "exact",
+        quantity: mode.grams,
+        unitMode: "food",
+        selectedUnit: "g",
+      },
+      { saved: true },
+    );
   }
 
   const input = {
@@ -451,16 +419,18 @@ export async function logFood(
       return logNewFood(ctx, mode);
     case "barcode":
       return logByBarcode(ctx, mode.barcode, mode.amount);
-    case "catalog":
-      return logKnownFood(
-        ctx,
-        await selectUsdaFood(mode.fdcId, ctx.userId),
-        mode.amount,
-      );
+    case "catalog": {
+      const food = await selectUsdaFood(mode.fdcId, ctx.userId);
+      return logKnownFood(ctx, food, mode.amount, {
+        saved: await isSavedFood(ctx.userId, food),
+      });
+    }
     case "existing": {
       const food = await getFoodListItem(ctx.userId, mode.foodId);
       if (!food) return { kind: "error", message: "Food not found" };
-      return logKnownFood(ctx, food, mode.amount);
+      return logKnownFood(ctx, food, mode.amount, {
+        saved: await isSavedFood(ctx.userId, food),
+      });
     }
   }
 }

@@ -4,6 +4,7 @@ export {
   formatQuantityLabel,
   isWeightUnit,
   normalizeUnitKey,
+  foodMultiplier,
   quantityMultiplier,
   quantityUnitFromMode,
   toGrams,

@@ -1,7 +1,30 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { FoodListItem } from "@food-tracker/contracts";
 import { useApi } from "../../config";
+
+/** The star itself; the caller owns the state and the save. */
+export function StarButton({
+  isFavorite,
+  className,
+  ...props
+}: Omit<ComponentProps<"button">, "children"> & { isFavorite: boolean }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`flex h-11 w-11 items-center justify-center ${className ?? ""}`}
+      aria-label={isFavorite ? "Remove favorite" : "Add favorite"}
+      aria-pressed={isFavorite}
+    >
+      <span
+        style={{ color: isFavorite ? "var(--accent)" : "var(--text-muted)" }}
+      >
+        {isFavorite ? "★" : "☆"}
+      </span>
+    </button>
+  );
+}
 
 /**
  * Star for a single food held outside the food lists (e.g. just scanned). It
@@ -30,19 +53,11 @@ export function FavoriteButton({
   const isFavorite = toggle.isPending ? !saved : saved;
 
   return (
-    <button
-      type="button"
+    <StarButton
+      isFavorite={isFavorite}
       disabled={toggle.isPending}
       onClick={() => toggle.mutate()}
-      className="-my-2 -mr-2 flex h-11 w-11 items-center justify-center text-title"
-      aria-label={isFavorite ? "Remove favorite" : "Add favorite"}
-      aria-pressed={isFavorite}
-    >
-      <span
-        style={{ color: isFavorite ? "var(--accent)" : "var(--text-muted)" }}
-      >
-        {isFavorite ? "★" : "☆"}
-      </span>
-    </button>
+      className="-my-2 -mr-2 text-title"
+    />
   );
 }
