@@ -7,7 +7,7 @@ import {
   modeFromSelected,
   netCarbs,
   optionLabel,
-  quantityMultiplier,
+  foodMultiplier,
   SERVING_UNIT_KEY,
   unitOptionsFor,
   wouldExceedCalorieGoal,
@@ -182,19 +182,11 @@ export function AddFoodSheet({
       return { calories: 0, proteinG: 0, netCarbsG: 0, fatG: 0 };
     }
     try {
-      const mult = quantityMultiplier(
-        amount,
+      const mult = foodMultiplier(selected, {
+        quantity: amount,
         unitMode,
-        selected.servingQty,
-        selected.servingsPerRecipe,
-        unitMode === "food"
-          ? {
-              foodServingUnit: selected.servingUnit,
-              selectedUnit,
-              portions: selected.portions,
-            }
-          : undefined,
-      );
+        selectedUnit,
+      });
       return {
         calories: selected.calories * mult,
         proteinG: selected.proteinG * mult,

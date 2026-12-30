@@ -34,19 +34,7 @@ const QUERY_OPTIONAL_NOISE = [
   { re: /\b(popeyes|kfc|mcdonald)/i, penalty: 50 },
 ] as const;
 
-const OTHER_PREP_WORDS = [
-  "grilled",
-  "broiled",
-  "barbecued",
-  "barbecue",
-  "bbq",
-  "baked",
-  "roasted",
-  "fried",
-  "steamed",
-  "boiled",
-  "raw",
-];
+const PREP_WORDS = new Set(PREP_GROUPS.flatMap((group) => group.queryWords));
 
 type PrepIntent = {
   id: string;
@@ -96,8 +84,7 @@ function prepIntent(query: string): PrepIntent | null {
 export function rewriteUsdaSearchQuery(query: string): string | null {
   const intent = prepIntent(query);
   if (!intent) return null;
-  const prepWords = new Set(PREP_GROUPS.flatMap((group) => group.queryWords));
-  const food = queryTokens(query).filter((word) => !prepWords.has(word));
+  const food = queryTokens(query).filter((word) => !PREP_WORDS.has(word));
   if (food.length === 0) return null;
   const ors = [...intent.literal, ...intent.synonyms].flatMap((word) => [
     `description:${word}`,
@@ -200,7 +187,7 @@ export function scoreUsdaHit(
 
   const matched = literal || synonym;
   const allowed = new Set([...intent.literal, ...intent.synonyms]);
-  const conflict = OTHER_PREP_WORDS.some(
+  const conflict = [...PREP_WORDS].some(
     (word) =>
       !allowed.has(word) &&
       hasWord(text, word) &&

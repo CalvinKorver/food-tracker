@@ -131,6 +131,28 @@ export function quantityMultiplier(
   return quantity / servingQty;
 }
 
+/** Servings of `food` that `amount` comes to; scales its nutrition. */
+export function foodMultiplier(
+  food: UnitOptionsFood & { servingQty: number },
+  amount: {
+    quantity: number;
+    unitMode: QuantityUnitMode;
+    selectedUnit?: string;
+  },
+): number {
+  return quantityMultiplier(
+    amount.quantity,
+    amount.unitMode,
+    food.servingQty,
+    food.servingsPerRecipe,
+    {
+      foodServingUnit: food.servingUnit,
+      selectedUnit: amount.selectedUnit,
+      portions: food.portions,
+    },
+  );
+}
+
 export function quantityUnitFromMode(
   unitMode: QuantityUnitMode,
   foodServingUnit: string,

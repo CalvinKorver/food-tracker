@@ -3,7 +3,7 @@ import { createCustomFood } from "@/lib/custom-food";
 import { toggleFavorite } from "@/lib/foods";
 import { parseLogFoodItemInput, type LogFoodItemInput } from "@/lib/mcp/log-food-item";
 import { logFood } from "@/lib/mcp/log-food";
-import { searchOffProducts } from "@/lib/sources/open-food-facts";
+import { openFoodFactsAdapter, searchOffProducts } from "@/lib/sources/open-food-facts";
 import { fetchFdcFood, searchFdcFoods } from "@/lib/sources/usda-fdc";
 import { createTestUser, prisma, resetTestDb } from "../helpers/db";
 
@@ -210,6 +210,49 @@ describe("logging foods by name through the MCP", () => {
       entry: { caloriesSnapshot: 100 },
     });
     expect(await prisma.food.count()).toBe(1);
+  });
+
+  it("saves a confirmed barcode from the product it measured, fetched once", async () => {
+    const barcode = "012345678905";
+    const getByBarcode = vi.mocked(openFoodFactsAdapter.getByBarcode);
+    getByBarcode.mockResolvedValue({
+      ...usdaEgg,
+      source: "open_food_facts",
+      externalId: barcode,
+      barcode,
+      servingQty: 40,
+    });
+    expect((await log(userId, { barcode })).kind).toBe("pending");
+    expect(await prisma.food.count()).toBe(0);
+
+    getByBarcode.mockClear();
+    expect(await log(userId, { barcode }, true)).toMatchObject({
+      kind: "logged",
+      addedToFavorites: true,
+      entry: { quantityValue: 1, quantityUnit: "serving", caloriesSnapshot: 155 },
+    });
+    expect(getByBarcode).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { servingQty: 100, servingUnit: "g" },
+    { servingQty: 3, servingUnit: "cookie" },
+  ])("logs one serving of a barcode with no amount, new or saved: %o", async (serving) => {
+    const barcode = "012345678905";
+    vi.mocked(openFoodFactsAdapter.getByBarcode).mockResolvedValue({
+      ...usdaEgg,
+      ...serving,
+      source: "open_food_facts",
+      externalId: barcode,
+      barcode,
+      nutrientsExtra: {},
+    });
+    const oneServing = {
+      kind: "logged",
+      entry: { quantityValue: 1, quantityUnit: "serving", caloriesSnapshot: 155 },
+    };
+    expect(await log(userId, { barcode }, true)).toMatchObject(oneServing);
+    expect(await log(userId, { barcode })).toMatchObject(oneServing);
   });
 
   it("still logs saved foods by id in grams", async () => {

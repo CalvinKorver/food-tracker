@@ -90,6 +90,21 @@ describe("parseLogFoodItemInput", () => {
     });
   });
 
+  it("reads a barcode with no amount as one serving", () => {
+    const barcode = "0012345678905";
+    expect(parseLogFoodItemInput({ barcode })).toEqual({
+      ok: true,
+      mode: {
+        kind: "barcode",
+        barcode,
+        amount: { kind: "exact", quantity: 1, unitMode: "serving" },
+      },
+    });
+    expect(parseLogFoodItemInput({ barcode, quantity: 2 })).toMatchObject({
+      mode: { amount: { kind: "count", quantity: 2 } },
+    });
+  });
+
   it("rejects invalid barcode format", () => {
     expect(parseLogFoodItemInput({ barcode: "abc123" })).toEqual({
       ok: false,

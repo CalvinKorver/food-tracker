@@ -1,4 +1,8 @@
-import { matchFoodName, type FoodMatchLevel } from "@food-tracker/domain";
+import {
+  matchFoodName,
+  matchesFoodQuery,
+  type FoodMatchLevel,
+} from "@food-tracker/domain";
 import { prisma } from "@/lib/db";
 import { USER_FOOD_SOURCES, type FoodListItem } from "@/lib/food-shared";
 import { listAllFoods, listFavoriteFoods } from "@/lib/foods";
@@ -31,7 +35,36 @@ export async function matchSavedFoods(
     listFavoriteFoods(userId),
     listAllFoods(userId),
   ]);
-  const byId = new Map([...others, ...favorites].map((f) => [f.id, f]));
+  return rankSavedFoods([...others, ...favorites], query);
+}
+
+/** Saved foods to list for a search: matches first, then name fragments. */
+export async function searchSavedFoods(
+  userId: string,
+  query: string,
+): Promise<{ foods: FoodListItem[]; matched: boolean }> {
+  const [favorites, others] = await Promise.all([
+    query ? listFavoriteFoods(userId) : [],
+    listAllFoods(userId),
+  ]);
+  const matches = rankSavedFoods([...others, ...favorites], query);
+  const decent = matches.filter((m) => m.level !== "possible");
+  const rest = [
+    ...matches.filter((m) => m.level === "possible").map((m) => m.food),
+    ...others.filter((f) => matchesFoodQuery(f, query)),
+  ].sort(
+    (a, b) =>
+      Number(b.isFavorite) - Number(a.isFavorite) ||
+      a.name.localeCompare(b.name),
+  );
+  const byId = new Map(
+    [...decent.map((m) => m.food), ...rest].map((f) => [f.id, f]),
+  );
+  return { foods: [...byId.values()], matched: decent.length > 0 };
+}
+
+function rankSavedFoods(foods: FoodListItem[], query: string): SavedMatch[] {
+  const byId = new Map(foods.map((f) => [f.id, f]));
   const matches: SavedMatch[] = [];
   for (const food of byId.values()) {
     const level = matchFoodName(food, query);
@@ -92,7 +125,44 @@ export async function isSavedFood(
   return entry != null;
 }
 
-export type OutsideFoods = {
+export async function searchUsda(query: string) {
+  const { searchFdcFoods } = await import("@/lib/sources/usda-fdc");
+  return searchFdcFoods(query);
+}
+
+export async function searchPackaged(query: string) {
+  const { searchOffProducts } = await import("@/lib/sources/open-food-facts");
+  return searchOffProducts(query);
+}
+
+export function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/**
+ * USDA, then Open Food Facts when USDA has nothing, as in the app. Each step
+ * returns null for "nothing"; one that fails becomes a warning.
+ */
+export async function usdaThenPackaged<T>(
+  usda: () => Promise<T | null>,
+  packaged: () => Promise<T | null>,
+): Promise<{ found: T | null; warnings: string[] }> {
+  const warnings: string[] = [];
+  for (const [label, search] of [
+    ["USDA", usda],
+    ["Packaged food", packaged],
+  ] as const) {
+    try {
+      const found = await search();
+      if (found) return { found, warnings };
+    } catch (err) {
+      warnings.push(`${label} search unavailable: ${errorMessage(err)}`);
+    }
+  }
+  return { found: null, warnings };
+}
+
+type OutsideFoods = {
   /** Best result with full nutrition. */
   best: NormalizedFood | null;
   alternatives: Array<{
@@ -102,27 +172,22 @@ export type OutsideFoods = {
     brand: string | null;
     caloriesPer100g?: number | null;
   }>;
-  warnings: string[];
 };
 
 const ALTERNATIVES = 5;
 
-function message(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
+export async function findOutsideFoods(
+  query: string,
+): Promise<OutsideFoods & { warnings: string[] }> {
+  const nothing: OutsideFoods = { best: null, alternatives: [] };
+  if (query.trim().length < 3) return { ...nothing, warnings: [] };
 
-/** USDA, then Open Food Facts when USDA has nothing, as in the app. */
-export async function findOutsideFoods(query: string): Promise<OutsideFoods> {
-  const warnings: string[] = [];
-  if (query.trim().length < 3) return { best: null, alternatives: [], warnings };
-
-  try {
-    const { fetchFdcFood, searchFdcFoods } = await import(
-      "@/lib/sources/usda-fdc"
-    );
-    const hits = (await searchFdcFoods(query)).slice(0, ALTERNATIVES + 1);
-    if (hits.length > 0) {
-      const best = await fetchFdcFood(hits[0]!.fdcId);
+  const { found, warnings } = await usdaThenPackaged<OutsideFoods>(
+    async () => {
+      const hits = (await searchUsda(query)).slice(0, ALTERNATIVES + 1);
+      if (!hits[0]) return null;
+      const { fetchFdcFood } = await import("@/lib/sources/usda-fdc");
+      const best = await fetchFdcFood(hits[0].fdcId);
       return {
         best,
         alternatives: (best ? hits.slice(1) : hits).map((hit) => ({
@@ -131,24 +196,17 @@ export async function findOutsideFoods(query: string): Promise<OutsideFoods> {
           brand: hit.brand,
           caloriesPer100g: hit.caloriesPer100g,
         })),
-        warnings,
       };
-    }
-  } catch (err) {
-    warnings.push(`USDA search unavailable: ${message(err)}`);
-  }
-
-  try {
-    const { openFoodFactsAdapter, searchOffProducts } = await import(
-      "@/lib/sources/open-food-facts"
-    );
-    const hits = (await searchOffProducts(query)).slice(0, ALTERNATIVES + 1);
-    const best = hits[0]
-      ? await openFoodFactsAdapter.getByBarcode(hits[0].barcode)
-      : null;
-    return { best, alternatives: best ? hits.slice(1) : hits, warnings };
-  } catch (err) {
-    warnings.push(`Packaged food search unavailable: ${message(err)}`);
-  }
-  return { best: null, alternatives: [], warnings };
+    },
+    async () => {
+      const hits = (await searchPackaged(query)).slice(0, ALTERNATIVES + 1);
+      if (!hits[0]) return null;
+      const { openFoodFactsAdapter } = await import(
+        "@/lib/sources/open-food-facts"
+      );
+      const best = await openFoodFactsAdapter.getByBarcode(hits[0].barcode);
+      return { best, alternatives: best ? hits.slice(1) : hits };
+    },
+  );
+  return { ...(found ?? nothing), warnings };
 }
