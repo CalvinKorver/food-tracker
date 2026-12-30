@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { cardClass, linkActionClass } from "../ui/kit";
+import { cardClass } from "../ui/kit";
 import type { DiscoverDayDto } from "@food-tracker/contracts";
 import {
   computeDivergingScale,
@@ -221,8 +220,8 @@ export function CalorieDeltaChart({
       </div>
 
       {selectedDay ? (
-        <div className="mt-3 flex items-center justify-between gap-2 rounded-row border border-border bg-chip px-3.5 py-2 text-caption">
-          <p className="min-w-0 truncate tabular-nums">
+        <div className="mt-3 rounded-row border border-border bg-chip px-3.5 py-2 text-caption">
+          <p className="truncate tabular-nums">
             <span className="font-medium text-text">
               {selectedDay.weekdayLabel}, {selectedDay.shortDateLabel}
             </span>
@@ -252,12 +251,6 @@ export function CalorieDeltaChart({
               <span className="text-text-muted"> · Not logged</span>
             )}
           </p>
-          <Link
-            to={`/diary/${selectedDay.dateKey}`}
-            className={`${linkActionClass} font-medium`}
-          >
-            Diary →
-          </Link>
         </div>
       ) : null}
     </section>

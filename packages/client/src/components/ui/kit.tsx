@@ -76,6 +76,7 @@ export function IconButton({
 const ICON_PATHS = {
   back: "M15 5l-7 7 7 7",
   forward: "M9 5l7 7-7 7",
+  plus: "M12 5v14M5 12h14",
   trash:
     "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
 } as const;
@@ -215,10 +216,12 @@ export function SheetHeader({
   leftLabel,
   onLeft,
   title,
+  right,
 }: {
   leftLabel: string;
   onLeft: () => void;
   title: ReactNode;
+  right?: ReactNode;
 }) {
   return (
     <header className="grid grid-cols-[5rem_1fr_5rem] items-center gap-2 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -232,7 +235,7 @@ export function SheetHeader({
       <h2 className="truncate text-center text-heading font-semibold">
         {title}
       </h2>
-      <div />
+      <div className="justify-self-end">{right}</div>
     </header>
   );
 }
