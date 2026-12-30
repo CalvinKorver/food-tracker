@@ -4,20 +4,23 @@ import {
   type McpServer,
   type ScopeChallengeHandler,
 } from "@modelcontextprotocol/server";
-import { createCustomFood } from "@/lib/custom-food";
 import { resolveDiaryDate } from "@/lib/dates";
 import { deleteFoodEntry, getDiaryDay } from "@/lib/diary";
 import { prisma } from "@/lib/db";
 import { isMealType, type FoodListItem } from "@/lib/food-shared";
 import {
-  createFoodEntry,
+  getUserFoodByBarcode,
   searchFoods,
-  selectUsdaFood,
-  findOrCreateScannedFood,
   updateFoodEntry,
 } from "@/lib/foods";
 import { goalsFromUser, parseGoalInput } from "@/lib/goals";
+import { matchSavedFoods } from "@/lib/mcp/find-food";
+import { logFood } from "@/lib/mcp/log-food";
 import { parseLogFoodItemInput } from "@/lib/mcp/log-food-item";
+import {
+  mealWindowsFromUser,
+  suggestedMealInTimeZone,
+} from "@/lib/meal-windows";
 import type { FoodEntry, MealType } from "@/generated/prisma/client";
 
 const READ_SCOPE: ScopeChallengeHandler = (ctx) =>
@@ -211,7 +214,7 @@ export function registerFoodTrackerTools(
     "search_foods",
     {
       description:
-        "Search the user's saved foods/recipes/favorites/recents, the USDA FoodData Central catalog, and Open Food Facts packaged foods. Use foodId (personal), fdcId (USDA), or barcode (packaged) with log_food_item.",
+        "Search for a food without logging it. To log a food, call log_food_item with its name instead; it does this search itself. By default the user's saved foods (favorites, custom foods, scans, recipes, logged before) are checked first, USDA is searched only when none is a decent match, and Open Food Facts only when USDA has nothing. Pass source to search one catalog directly. Use foodId (personal), fdcId (USDA), or barcode (packaged) with log_food_item.",
       inputSchema: z.object({
         query: z
           .string()
@@ -224,7 +227,7 @@ export function registerFoodTrackerTools(
           .enum(["all", "personal", "usda", "packaged"])
           .default("all")
           .describe(
-            "Catalog to search: all (default), personal (saved recipes/customs/favorites/recents), usda, or packaged (Open Food Facts)",
+            "Where to search: all (default; saved foods first, outside catalogs only if needed), personal (saved recipes/customs/favorites/recents), usda, or packaged (Open Food Facts)",
           ),
       }),
       scopeChallenge: READ_SCOPE,
@@ -261,78 +264,80 @@ export function registerFoodTrackerTools(
           brand: string | null;
         }> = [];
 
-        const tasks: Promise<void>[] = [];
+        let savedMatchFound = false;
 
         if (effectiveSource === "all" || effectiveSource === "personal") {
-          tasks.push(
-            searchFoods(user.id, "all", trimmed).then((hits) => {
-              const sorted = [...hits].sort((a, b) => {
-                if (a.isFavorite !== b.isFavorite) return a.isFavorite ? -1 : 1;
-                return a.name.localeCompare(b.name);
-              });
-              personalFoods = sorted.slice(0, 20).map(serializePersonalFood);
-            }),
+          const [matches, contains] = await Promise.all([
+            trimmed ? matchSavedFoods(user.id, trimmed) : [],
+            searchFoods(user.id, "all", trimmed),
+          ]);
+          const decent = matches.filter((m) => m.level !== "possible");
+          savedMatchFound = decent.length > 0;
+          const rest = [
+            ...matches.filter((m) => m.level === "possible").map((m) => m.food),
+            ...contains,
+          ].sort((a, b) => {
+            if (a.isFavorite !== b.isFavorite) return a.isFavorite ? -1 : 1;
+            return a.name.localeCompare(b.name);
+          });
+          const byId = new Map(
+            [...decent.map((m) => m.food), ...rest].map((f) => [f.id, f]),
           );
+          personalFoods = [...byId.values()]
+            .slice(0, 20)
+            .map(serializePersonalFood);
+        }
+
+        const searchOutside =
+          effectiveSource === "all" && !savedMatchFound && trimmed.length >= 3;
+
+        if (effectiveSource === "usda" || searchOutside) {
+          try {
+            const { searchFdcFoods } = await import("@/lib/sources/usda-fdc");
+            const hits = await searchFdcFoods(trimmed);
+            usdaFoods = hits.map((hit) => ({
+              fdcId: hit.fdcId,
+              name: hit.name,
+              displayName: hit.displayName,
+              brand: hit.brand,
+              dataType: hit.dataType,
+              caloriesPer100g: hit.caloriesPer100g,
+              variantCount: hit.variants.length,
+            }));
+          } catch (err) {
+            if (effectiveSource === "usda") throw err;
+            warnings.push(
+              `USDA search unavailable: ${err instanceof Error ? err.message : String(err)}`,
+            );
+          }
         }
 
         if (
-          (effectiveSource === "all" || effectiveSource === "usda") &&
-          trimmed.length >= 3
+          effectiveSource === "packaged" ||
+          (searchOutside && usdaFoods.length === 0)
         ) {
-          tasks.push(
-            (async () => {
-              try {
-                const { searchFdcFoods } = await import(
-                  "@/lib/sources/usda-fdc"
-                );
-                const hits = await searchFdcFoods(trimmed);
-                usdaFoods = hits.map((hit) => ({
-                  fdcId: hit.fdcId,
-                  name: hit.name,
-                  displayName: hit.displayName,
-                  brand: hit.brand,
-                  dataType: hit.dataType,
-                  caloriesPer100g: hit.caloriesPer100g,
-                  variantCount: hit.variants.length,
-                }));
-              } catch (err) {
-                if (effectiveSource === "usda") throw err;
-                warnings.push(
-                  `USDA search unavailable: ${err instanceof Error ? err.message : String(err)}`,
-                );
-              }
-            })(),
-          );
+          try {
+            const { searchOffProducts } = await import(
+              "@/lib/sources/open-food-facts"
+            );
+            packagedFoods = (await searchOffProducts(trimmed)).slice(0, 15);
+          } catch (err) {
+            if (effectiveSource === "packaged") throw err;
+            warnings.push(
+              `Packaged food search unavailable: ${err instanceof Error ? err.message : String(err)}`,
+            );
+          }
         }
-
-        if (
-          (effectiveSource === "all" || effectiveSource === "packaged") &&
-          trimmed.length >= 3
-        ) {
-          tasks.push(
-            (async () => {
-              try {
-                const { searchOffProducts } = await import(
-                  "@/lib/sources/open-food-facts"
-                );
-                const hits = await searchOffProducts(trimmed);
-                packagedFoods = hits.slice(0, 15);
-              } catch (err) {
-                if (effectiveSource === "packaged") throw err;
-                warnings.push(
-                  `Packaged food search unavailable: ${err instanceof Error ? err.message : String(err)}`,
-                );
-              }
-            })(),
-          );
-        }
-
-        await Promise.all(tasks);
 
         return text({
           personalFoods,
           foods: usdaFoods,
           packagedFoods,
+          ...(effectiveSource === "all" && savedMatchFound
+            ? {
+                note: "Saved foods matched, so USDA and packaged foods were not searched. Pass source to search them anyway.",
+              }
+            : {}),
           ...(warnings.length > 0 ? { warnings } : {}),
         });
       } catch (err) {
@@ -345,7 +350,7 @@ export function registerFoodTrackerTools(
     "lookup_barcode",
     {
       description:
-        "Look up a packaged food by 8–14 digit UPC/EAN barcode (the user's saved foods first, then Open Food Facts), save it to the user's foods, and return its foodId, serving size, and macros.",
+        "Look up a packaged food by 8–14 digit UPC/EAN barcode (the user's saved foods first, then Open Food Facts) and return its serving size and macros. Saves nothing: foodId is null when the user doesn't have this food yet. Use log_food_item with the barcode to add it.",
       inputSchema: z.object({
         barcode: z
           .string()
@@ -357,11 +362,37 @@ export function registerFoodTrackerTools(
     async ({ barcode }) => {
       try {
         const user = await loadUser(await getUserId());
-        const food = await findOrCreateScannedFood(user.id, barcode);
-        if (!food) {
+        const saved = await getUserFoodByBarcode(user.id, barcode);
+        if (saved) {
+          return text({ saved: true, food: serializePersonalFood(saved) });
+        }
+        const { openFoodFactsAdapter } = await import(
+          "@/lib/sources/open-food-facts"
+        );
+        const product = await openFoodFactsAdapter.getByBarcode(barcode);
+        if (!product) {
           return errorText("Product not found");
         }
-        return text({ food: serializePersonalFood(food) });
+        return text({
+          saved: false,
+          food: {
+            foodId: null,
+            barcode: product.barcode ?? barcode,
+            name: product.name,
+            brand: product.brand,
+            source: product.source,
+            isFavorite: false,
+            servingQty: product.servingQty,
+            servingUnit: product.servingUnit,
+            calories: product.calories,
+            proteinG: product.proteinG,
+            carbsG: product.carbsG,
+            fatG: product.fatG,
+            fiberG: product.fiberG,
+            sugarG: product.sugarG,
+            sodiumMg: product.sodiumMg,
+          },
+        });
       } catch (err) {
         return errorText(err instanceof Error ? err.message : String(err));
       }
@@ -372,7 +403,7 @@ export function registerFoodTrackerTools(
     "log_food_item",
     {
       description:
-        "Log a food to the diary. Provide exactly one of: fdcId (from search_foods) + grams; foodId + grams (or quantity/unitMode); barcode + grams (or quantity/unitMode); or food_name + grams with optional macros.",
+        "Log one food to a meal in the diary. Start here for requests like \"add 2 boiled eggs to breakfast\": pass food_name \"boiled eggs\", quantity 2, meal \"breakfast\". The user's favorites and other saved foods are matched first and logged right away. A food they haven't saved is not logged: the result has status needs_confirmation with its nutrition. Tell the user in text what you will add and its calories, protein, carbs and fat per serving, wait for their yes, then call again with confirmWith and confirmed true, which logs it and saves it as a favorite. Always check status; only ok: true means it was logged. Make one call per food. Identify the food by exactly one of food_name, foodId, fdcId or barcode.",
       inputSchema: z.object({
         fdcId: z.string().optional().describe("USDA FDC id from search_foods"),
         foodId: z.string().optional().describe("Existing food UUID in the DB"),
@@ -383,22 +414,32 @@ export function registerFoodTrackerTools(
         food_name: z
           .string()
           .optional()
-          .describe("Ad-hoc custom food name when macros are known"),
+          .describe("Food name without the amount, e.g. \"boiled eggs\". Add grams and calories only to create a new food from nutrition the user gave you."),
         grams: z.number().positive().optional().describe("Amount in grams"),
         quantity: z
           .number()
           .positive()
           .optional()
-          .describe("Amount when using foodId or barcode without grams"),
+          .describe("How many, e.g. 2 for two eggs (default 1). Leave out when passing grams."),
+        unit: z
+          .string()
+          .optional()
+          .describe(
+            "What quantity counts, only if the user said one: cup, slice, large, oz, serving",
+          ),
         unitMode: z
           .enum(["serving", "food", "recipe"])
           .optional()
-          .describe("Unit mode with foodId/barcode + quantity (default serving)"),
+          .describe("Exact unit mode; prefer unit"),
         selectedUnit: z
           .string()
           .optional()
-          .describe("Native unit when unitMode is food"),
-        calories: z.number().nonnegative().optional(),
+          .describe("Native unit or portion label when unitMode is food"),
+        calories: z
+          .number()
+          .nonnegative()
+          .optional()
+          .describe("Total for the given grams, as are protein, carbs and fat"),
         protein: z.number().nonnegative().optional(),
         carbs: z.number().nonnegative().optional(),
         fat: z.number().nonnegative().optional(),
@@ -408,18 +449,22 @@ export function registerFoodTrackerTools(
           .describe('Diary day: "today" or YYYY-MM-DD'),
         meal: z
           .enum(["breakfast", "lunch", "dinner", "snack"])
-          .default("snack")
-          .describe("Meal slot (default snack)"),
+          .optional()
+          .describe(
+            "Meal the user named. If omitted, today's entries use the user's meal times; other days use snack.",
+          ),
+        confirmed: z
+          .boolean()
+          .default(false)
+          .describe(
+            "True only after the user saw this new food's nutrition and said yes. Never set it on the first call.",
+          ),
       }),
       scopeChallenge: WRITE_SCOPE,
     },
     async (args) => {
       try {
         const user = await loadUser(await getUserId());
-        const meal = args.meal ?? "snack";
-        if (!isMealType(meal)) {
-          return errorText("Invalid meal");
-        }
         const resolved = resolveDiaryDate(args.date ?? "today", user.timezone);
         if (!resolved) {
           return errorText(`Invalid date: ${args.date}`);
@@ -430,66 +475,33 @@ export function registerFoodTrackerTools(
           return errorText(parsed.error);
         }
 
-        let foodId: string;
-        let quantity: number;
-        let unitMode: "serving" | "food" | "recipe";
-        let selectedUnit: string | undefined;
+        const meal =
+          args.meal ??
+          (resolved.isToday
+            ? suggestedMealInTimeZone(
+                new Date(),
+                mealWindowsFromUser(user),
+                user.timezone,
+              )
+            : "snack");
 
-        if (parsed.mode.kind === "catalog") {
-          const food = await selectUsdaFood(parsed.mode.fdcId, user.id);
-          foodId = food.id;
-          quantity = parsed.mode.grams;
-          unitMode = "food";
-          selectedUnit = "g";
-        } else if (parsed.mode.kind === "existing") {
-          foodId = parsed.mode.foodId;
-          quantity = parsed.mode.quantity;
-          unitMode = parsed.mode.unitMode;
-          selectedUnit = parsed.mode.selectedUnit;
-        } else if (parsed.mode.kind === "barcode") {
-          const food = await findOrCreateScannedFood(
-            user.id,
-            parsed.mode.barcode,
-          );
-          if (!food) {
-            return errorText("Product not found");
-          }
-          foodId = food.id;
-          quantity = parsed.mode.quantity;
-          unitMode = parsed.mode.unitMode;
-          selectedUnit = parsed.mode.selectedUnit;
-        } else {
-          const custom = await createCustomFood(user.id, {
-            name: parsed.mode.foodName,
-            brand: null,
-            servingQty: parsed.mode.grams,
-            servingUnit: "g",
-            calories: parsed.mode.calories,
-            proteinG: parsed.mode.proteinG,
-            carbsG: parsed.mode.carbsG,
-            fatG: parsed.mode.fatG,
-            fiberG: 0,
-            sugarG: 0,
-            sodiumMg: 0,
-          });
-          foodId = custom.id;
-          quantity = 1;
-          unitMode = "serving";
-        }
-
-        const entry = await createFoodEntry({
-          userId: user.id,
-          foodId,
-          loggedOn: resolved.date,
-          meal: meal as MealType,
-          quantity,
-          unitMode,
-          selectedUnit,
-        });
-
+        const result = await logFood(
+          {
+            userId: user.id,
+            loggedOn: resolved.date,
+            dateKey: resolved.key,
+            meal,
+            confirmed: args.confirmed === true,
+          },
+          parsed.mode,
+        );
+        if (result.kind === "error") return errorText(result.message);
+        if (result.kind === "pending") return text(result.data);
         return text({
           ok: true,
-          entry: serializeEntry(entry, resolved.key),
+          status: "logged",
+          entry: serializeEntry(result.entry, resolved.key),
+          addedToFavorites: result.addedToFavorites,
         });
       } catch (err) {
         return errorText(err instanceof Error ? err.message : String(err));

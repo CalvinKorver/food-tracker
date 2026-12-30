@@ -1,3 +1,4 @@
+import { PREP_GROUPS } from "@food-tracker/domain";
 import type { FdcSearchHit } from "@/lib/sources/usda-fdc";
 
 /** USDA hit after friendly naming + stem clustering. */
@@ -32,55 +33,6 @@ const QUERY_OPTIONAL_NOISE = [
   { re: /\brotisserie\b/i, penalty: 30 },
   { re: /\b(popeyes|kfc|mcdonald)/i, penalty: 50 },
 ] as const;
-
-type PrepGroup = {
-  id: string;
-  /** Words that count as saying this prep in the query. */
-  queryWords: string[];
-  /** Exact prep words that score the full literal bonus. */
-  literal: string[];
-  /** USDA wording that should rank under the literal, above raw. */
-  synonyms: string[];
-};
-
-const PREP_GROUPS: PrepGroup[] = [
-  {
-    id: "grilled",
-    queryWords: ["grilled", "broiled", "barbecued", "barbecue", "bbq"],
-    literal: ["grilled"],
-    synonyms: ["broiled", "barbecued", "barbecue", "bbq"],
-  },
-  {
-    id: "baked",
-    queryWords: ["baked", "roasted"],
-    literal: ["baked", "roasted"],
-    synonyms: [],
-  },
-  {
-    id: "fried",
-    queryWords: ["fried"],
-    literal: ["fried"],
-    synonyms: [],
-  },
-  {
-    id: "steamed",
-    queryWords: ["steamed"],
-    literal: ["steamed"],
-    synonyms: [],
-  },
-  {
-    id: "boiled",
-    queryWords: ["boiled"],
-    literal: ["boiled"],
-    synonyms: [],
-  },
-  {
-    id: "raw",
-    queryWords: ["raw"],
-    literal: ["raw"],
-    synonyms: [],
-  },
-];
 
 const OTHER_PREP_WORDS = [
   "grilled",
