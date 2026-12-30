@@ -109,16 +109,6 @@ export function MorePage() {
         subtitle={user?.email}
       />
 
-      <section className="flex flex-col gap-2">
-        <SectionHeader title="Appearance" />
-        <PillTabs
-          label="Appearance"
-          tabs={THEME_OPTIONS}
-          value={preference}
-          onChange={setPreference}
-        />
-      </section>
-
       <section className="flex flex-col gap-1.5">
         <SectionHeader title="Settings" />
         <Link
@@ -216,6 +206,16 @@ export function MorePage() {
         ) : (
           <EmptyState>No apps currently have access to your account.</EmptyState>
         )}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <SectionHeader title="Appearance" />
+        <PillTabs
+          label="Appearance"
+          tabs={THEME_OPTIONS}
+          value={preference}
+          onChange={setPreference}
+        />
       </section>
 
       <section className="flex flex-col gap-1.5">
