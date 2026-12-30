@@ -72,7 +72,7 @@ describe("discover-summary", () => {
 
   it("cleans quotes and newlines from model output", () => {
     expect(cleanSummaryText('  "Averaged 2,000 kcal.\nProtein hit 170g." ')).toBe(
-      "Averaged 2,000 kcal. Protein hit 170g.",
+      "Averaged 2,000 cal. Protein hit 170g.",
     );
   });
 
@@ -99,7 +99,7 @@ describe("discover-summary", () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(text).toContain("2,000 kcal");
+    expect(text).toContain("2,000 cal");
     expect(text).toContain("170g");
   });
 });

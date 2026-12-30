@@ -132,17 +132,17 @@ export function parseGoalInput(
   };
 }
 
-/** One-line Today headline, bold number then muted rest: "1,240" + "of 2,100 kcal left". */
+/** One-line Today headline, bold number then muted rest: "1,240" + "of 2,100 cal left". */
 export function calorieHeadline(
   calories: number,
   goal: number | null | undefined,
 ): { primary: string; secondary: string } {
   const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
   if (goal == null || !(goal > 0)) {
-    return { primary: fmt(calories), secondary: "kcal eaten" };
+    return { primary: fmt(calories), secondary: "cal eaten" };
   }
   const left = goal - calories;
   return left >= 0
-    ? { primary: fmt(left), secondary: `of ${fmt(goal)} kcal left` }
-    : { primary: fmt(-left), secondary: `kcal over ${fmt(goal)} goal` };
+    ? { primary: fmt(left), secondary: `of ${fmt(goal)} cal left` }
+    : { primary: fmt(-left), secondary: `cal over ${fmt(goal)} goal` };
 }

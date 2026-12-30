@@ -293,7 +293,7 @@ export function AddFoodSheet({
                       selected.servingQty,
                       selected.servingUnit,
                     )}{" "}
-                    · {formatNutrient(selected.calories)} kcal / serving
+                    · {formatNutrient(selected.calories)} cal / serving
                   </p>
                 ) : editEntry ? (
                   <p className="mt-1 text-body text-text-muted">
@@ -346,7 +346,7 @@ export function AddFoodSheet({
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-body">
                   <span className="text-text-muted">Energy</span>
                   <span className="text-right tabular-nums">
-                    {formatNutrient(preview.calories)} kcal
+                    {formatNutrient(preview.calories)} cal
                   </span>
                   <span className="text-text-muted">Protein</span>
                   <span className="text-right tabular-nums">

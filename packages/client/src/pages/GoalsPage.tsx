@@ -96,13 +96,13 @@ export function GoalsPage() {
         }}
       >
         <section className={`${cardClass} flex flex-col gap-3`}>
-          <Field label="Daily calories" value={calorieGoal} onChange={setCalorieGoal} unit="kcal" />
+          <Field label="Daily calories" value={calorieGoal} onChange={setCalorieGoal} unit="cal" />
           <Field label="Protein" value={proteinGoalG} onChange={setProteinGoalG} unit="g" />
           <Field label="Carbs" value={carbsGoalG} onChange={setCarbsGoalG} unit="g" />
           <Field label="Fat" value={fatGoalG} onChange={setFatGoalG} unit="g" />
           {preview ? (
             <p className="text-caption text-text-muted">
-              Macros = {Math.round(preview.macros)} kcal (
+              Macros = {Math.round(preview.macros)} cal (
               {Math.round(preview.pct.proteinPct)}% /{" "}
               {Math.round(preview.pct.carbsPct)}% / {Math.round(preview.pct.fatPct)}%)
             </p>

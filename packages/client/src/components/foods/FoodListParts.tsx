@@ -29,7 +29,7 @@ function sourceLabel(food: FoodListItem): string | null {
   }
 }
 
-/** Two compact lines: name (+ Recipe/Scanned chip), then brand · serving · kcal. */
+/** Two compact lines: name (+ Recipe/Scanned chip), then brand · serving · cal. */
 export function FoodRowSummary({ food }: { food: FoodListItem }) {
   const label = sourceLabel(food);
   const serving = `${formatNutrient(food.servingQty)} ${food.servingUnit}`;
@@ -46,7 +46,7 @@ export function FoodRowSummary({ food }: { food: FoodListItem }) {
       </span>
       <span className="block truncate text-caption text-text-muted">
         {brand ? `${brand} · ` : ""}
-        {serving} · {formatNutrient(food.calories)} kcal
+        {serving} · {formatNutrient(food.calories)} cal
       </span>
     </span>
   );

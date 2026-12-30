@@ -19,6 +19,7 @@ Rules:
 - Focus strictly on calories and macronutrients (protein, carbs, fat) across the logged days.
 - If fewer than 7 days were logged, note the logged day count briefly (e.g. "Over 5 logged days..."). Do not treat unlogged days as zero intake.
 - When daily goals are provided, compare average intake to the calorie and macro targets (mentioning deficit/surplus and notable macro hits or shortfalls). When goals are null, summarize average calories and macro split.
+- Write the calorie unit as "cal", never "kcal".
 - Output plain prose sentences in a single paragraph. No greetings, bullet points, markdown, emojis, motivational filler, or medical disclaimers.`;
 
 function round1(value: number): number {
@@ -27,7 +28,7 @@ function round1(value: number): number {
 
 export function computeDiscoverInputHash(window: DiscoverWindowDto): string {
   const payload = {
-    v: 1,
+    v: 2,
     startDateKey: window.startDateKey,
     endDateKey: window.endDateKey,
     goals: window.goals
@@ -77,6 +78,7 @@ export function cleanSummaryText(raw: string): string {
     .trim()
     .replace(/^["'`]+|["'`]+$/g, "")
     .replace(/\s+/g, " ")
+    .replace(/\bkcal\b/gi, "cal")
     .trim();
 }
 

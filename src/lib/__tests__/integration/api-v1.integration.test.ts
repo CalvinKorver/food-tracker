@@ -471,7 +471,7 @@ describe("api v1 routes", () => {
       fetchImpl: fetchMock as unknown as typeof fetch,
     });
     expect(sum1.status).toBe("ready");
-    expect(sum1.summary).toContain("1,900 kcal");
+    expect(sum1.summary).toContain("1,900 cal");
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     // Repeat call with unchanged entries hits DB cache without calling OpenAI

@@ -70,17 +70,17 @@ export function CalorieDeltaChart({
               style={{ color: kpiColor }}
             >
               {avgCalorieDelta != null
-                ? `${formatSignedCalories(avgCalorieDelta)} kcal`
-                : "— kcal"}
+                ? `${formatSignedCalories(avgCalorieDelta)} cal`
+                : "— cal"}
             </span>
             {avgCalorieDelta != null ? (
               <span className="text-caption text-text-muted">/ day</span>
             ) : null}
           </div>
           <p className="mt-0.5 text-caption tabular-nums text-text-muted">
-            Goal {Math.round(calorieGoal).toLocaleString("en-US")} kcal/day
+            Goal {Math.round(calorieGoal).toLocaleString("en-US")} cal/day
             {totalCalorieDelta != null && loggedDaysCount > 0
-              ? ` · Net ${formatSignedCalories(totalCalorieDelta)} kcal`
+              ? ` · Net ${formatSignedCalories(totalCalorieDelta)} cal`
               : ""}
           </p>
         </div>
@@ -142,7 +142,7 @@ export function CalorieDeltaChart({
                     aria-selected={isSelected}
                     aria-label={
                       day.logged && roundedDelta != null
-                        ? `${day.weekdayLabel} ${day.shortDateLabel}: ${formatSignedCalories(roundedDelta)} kcal`
+                        ? `${day.weekdayLabel} ${day.shortDateLabel}: ${formatSignedCalories(roundedDelta)} cal`
                         : `${day.weekdayLabel} ${day.shortDateLabel}: not logged`
                     }
                     onClick={() => setPickedKey(day.dateKey)}
@@ -230,7 +230,7 @@ export function CalorieDeltaChart({
                 {" · "}
                 {Math.round(selectedDay.totals.calories).toLocaleString("en-US")}
                 {" / "}
-                {Math.round(calorieGoal).toLocaleString("en-US")} kcal (
+                {Math.round(calorieGoal).toLocaleString("en-US")} cal (
                 <span
                   className="font-medium"
                   style={{
@@ -242,8 +242,8 @@ export function CalorieDeltaChart({
                   }}
                 >
                   {selectedDay.calorieDelta != null
-                    ? `${formatSignedCalories(selectedDay.calorieDelta)} kcal`
-                    : "0 kcal"}
+                    ? `${formatSignedCalories(selectedDay.calorieDelta)} cal`
+                    : "0 cal"}
                 </span>
                 )
               </span>

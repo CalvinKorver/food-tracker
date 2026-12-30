@@ -87,19 +87,19 @@ describe("calorieHeadline", () => {
   it("shows calories left under the goal", () => {
     expect(calorieHeadline(860, 2100)).toEqual({
       primary: "1,240",
-      secondary: "of 2,100 kcal left",
+      secondary: "of 2,100 cal left",
     });
   });
   it("shows calories over the goal", () => {
     expect(calorieHeadline(2250.4, 2100)).toEqual({
       primary: "150",
-      secondary: "kcal over 2,100 goal",
+      secondary: "cal over 2,100 goal",
     });
   });
   it("falls back to calories eaten without a goal", () => {
     expect(calorieHeadline(512, null)).toEqual({
       primary: "512",
-      secondary: "kcal eaten",
+      secondary: "cal eaten",
     });
   });
 });
