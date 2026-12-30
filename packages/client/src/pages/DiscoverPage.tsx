@@ -59,25 +59,21 @@ function SummaryCard({
           label: "Avg Cal",
           value: `${Math.round(window.averages.calories).toLocaleString("en-US")}`,
           unit: "kcal",
-          color: "var(--nutrient-energy)",
         },
         {
           label: "Protein",
           value: formatNutrient(window.averages.proteinG, 0),
           unit: "g",
-          color: "var(--nutrient-protein)",
         },
         {
           label: "Net Carbs",
           value: formatNutrient(window.averages.netCarbsG, 0),
           unit: "g",
-          color: "var(--nutrient-carbs)",
         },
         {
           label: "Fat",
           value: formatNutrient(window.averages.fatG, 0),
           unit: "g",
-          color: "var(--nutrient-fat)",
         },
       ]
     : null;
@@ -122,13 +118,9 @@ function SummaryCard({
         <div className="mt-3.5 grid grid-cols-4 gap-2 border-t border-border pt-3">
           {macroItems.map((item) => (
             <div key={item.label} className="min-w-0">
-              <div className="flex items-center gap-1.5 text-caption text-text-muted">
-                <span
-                  className="h-1.5 w-1.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: item.color }}
-                />
-                <span className="truncate">{item.label}</span>
-              </div>
+              <p className="truncate text-caption text-text-muted">
+                {item.label}
+              </p>
               <p className="mt-0.5 text-heading font-semibold tabular-nums text-text">
                 {item.value}
                 <span className="ml-0.5 text-caption font-normal text-text-muted">
