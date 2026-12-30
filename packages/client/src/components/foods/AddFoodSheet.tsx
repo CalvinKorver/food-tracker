@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   formatNutrient,
   formatQuantityLabel,
@@ -101,6 +101,17 @@ export function AddFoodSheet({
       cancelled = true;
     };
   }, [api, initialFood, initialFoodId, isEditing]);
+
+  // An entry only has its food's id, so look the food up for the star. It stays
+  // out of `selected`, which would reset the logged amount, and isn't cached,
+  // so reopening the entry never shows an old star.
+  const editFood = useQuery({
+    queryKey: ["food", editEntry?.foodId],
+    queryFn: () => api.getFood(editEntry!.foodId),
+    enabled: isEditing,
+    gcTime: 0,
+  });
+  const starFood = isEditing ? editFood.data : selected;
 
   const unitMode = modeFromSelected(selectedUnit);
 
@@ -257,10 +268,10 @@ export function AddFoodSheet({
               }}
               title={isEditing ? "Edit entry" : "Servings"}
               right={
-                selected ? (
+                starFood ? (
                   <FavoriteButton
-                    key={selected.id}
-                    food={selected}
+                    key={starFood.id}
+                    food={starFood}
                     onError={setError}
                   />
                 ) : null
