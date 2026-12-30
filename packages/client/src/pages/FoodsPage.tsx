@@ -18,12 +18,25 @@ import {
   buttonClass,
 } from "../components/ui/kit";
 
-type FoodsView = "all" | "favorites";
+type FoodsView = "all" | "favorites" | "scanned";
 
 const FOODS_VIEWS = [
   ["all", "All"],
   ["favorites", "Favorites"],
+  ["scanned", "Scanned"],
 ] as const;
+
+const VIEW_FILTERS: Record<FoodsView, (food: FoodListItem) => boolean> = {
+  all: () => true,
+  favorites: (food) => food.isFavorite,
+  scanned: (food) => food.source === "barcode",
+};
+
+const NOUNS: Record<FoodsView, string> = {
+  all: "foods",
+  favorites: "favorites",
+  scanned: "scanned foods",
+};
 
 function FoodRow({
   food,
@@ -91,15 +104,14 @@ export function FoodsPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<FoodsView>("all");
-  // Every food the user owns; Favorites and search both filter this list, so
+  // Every food the user owns; the views and search all filter this list, so
   // switching views needs no extra request.
   const foods = useFoodList("custom");
   const trimmed = query.trim();
   const visible = useMemo(
     () =>
       (foods.data ?? []).filter(
-        (f) =>
-          (view === "all" || f.isFavorite) && matchesFoodQuery(f, trimmed),
+        (f) => VIEW_FILTERS[view](f) && matchesFoodQuery(f, trimmed),
       ),
     [foods.data, view, trimmed],
   );
@@ -146,10 +158,10 @@ export function FoodsPage() {
       ) : visible.length === 0 ? (
         <EmptyState>
           {trimmed
-            ? view === "favorites"
-              ? `No favorites match “${trimmed}”`
-              : `No foods match “${trimmed}”`
-            : "No favorites yet — tap ☆ on a food to add one."}
+            ? `No ${NOUNS[view]} match “${trimmed}”`
+            : view === "favorites"
+              ? "No favorites yet — tap ☆ on a food to add one."
+              : "No scanned foods yet — scan a barcode to add one."}
         </EmptyState>
       ) : (
         <div className="flex flex-col gap-1.5">
