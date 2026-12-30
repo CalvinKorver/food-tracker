@@ -319,7 +319,7 @@ export function RecipePage() {
                           </div>
                           <div className="truncate text-caption text-text-muted">
                             {formatQuantityLabel(item.quantity, unit)} ·{" "}
-                            {formatNutrient(n.calories)} kcal ·{" "}
+                            {formatNutrient(n.calories)} cal ·{" "}
                             {formatNutrient(n.proteinG)}g P ·{" "}
                             {formatNutrient(n.netCarbsG)}g C ·{" "}
                             {formatNutrient(n.fatG)}g F
@@ -332,7 +332,7 @@ export function RecipePage() {
               </div>
             )}
             <p className="mt-2 px-1 text-caption text-text-muted">
-              Total {formatNutrient(totals.calories)} kcal ·{" "}
+              Total {formatNutrient(totals.calories)} cal ·{" "}
               {formatNutrient(totals.proteinG)}g P ·{" "}
               {formatNutrient(totals.netCarbsG)}g C ·{" "}
               {formatNutrient(totals.fatG)}g F
@@ -390,7 +390,7 @@ export function RecipePage() {
                         selected.servingQty,
                         selected.servingUnit,
                       )}{" "}
-                      · {formatNutrient(selected.calories)} kcal / serving
+                      · {formatNutrient(selected.calories)} cal / serving
                     </p>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -427,7 +427,7 @@ export function RecipePage() {
                     <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-body">
                       <span className="text-text-muted">Energy</span>
                       <span className="text-right tabular-nums">
-                        {formatNutrient(preview.calories)} kcal
+                        {formatNutrient(preview.calories)} cal
                       </span>
                       <span className="text-text-muted">Protein</span>
                       <span className="text-right tabular-nums">

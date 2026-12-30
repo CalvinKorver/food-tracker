@@ -33,11 +33,11 @@ function buildDeterministicFallback(window: DiscoverWindowDto): string | null {
     const balancePhrase =
       rounded === 0
         ? "right on your daily calorie target"
-        : `${Math.abs(rounded).toLocaleString("en-US")} kcal/day ${rounded < 0 ? "below" : "above"} your goal`;
-    return `${daysPhrase}, you averaged ${cal} kcal (${balancePhrase}). Daily macros averaged ${p}g protein, ${c}g net carbs, and ${f}g fat.`;
+        : `${Math.abs(rounded).toLocaleString("en-US")} cal/day ${rounded < 0 ? "below" : "above"} your goal`;
+    return `${daysPhrase}, you averaged ${cal} cal (${balancePhrase}). Daily macros averaged ${p}g protein, ${c}g net carbs, and ${f}g fat.`;
   }
 
-  return `${daysPhrase}, you averaged ${cal} kcal per day with ${p}g protein, ${c}g net carbs, and ${f}g fat.`;
+  return `${daysPhrase}, you averaged ${cal} cal per day with ${p}g protein, ${c}g net carbs, and ${f}g fat.`;
 }
 
 function SummaryCard({
@@ -58,7 +58,7 @@ function SummaryCard({
         {
           label: "Avg Cal",
           value: `${Math.round(window.averages.calories).toLocaleString("en-US")}`,
-          unit: "kcal",
+          unit: "cal",
         },
         {
           label: "Protein",

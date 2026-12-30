@@ -180,7 +180,7 @@ export function FoodSearchSheet({
                     <div className="truncate text-caption text-text-muted">
                       {hit.brand ?? hit.dataType ?? "USDA"}
                       {hit.caloriesPer100g != null
-                        ? ` · ${formatNutrient(hit.caloriesPer100g)} kcal/100g`
+                        ? ` · ${formatNutrient(hit.caloriesPer100g)} cal/100g`
                         : ""}
                     </div>
                   </span>

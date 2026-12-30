@@ -177,7 +177,7 @@ function EntryRow({
           </div>
           <span className="shrink-0 tabular-nums">
             {Math.ceil(entry.caloriesSnapshot)}
-            <span className="sr-only"> cal</span>
+            <span className="text-caption text-text-muted"> cal</span>
           </span>
         </div>
       </div>
@@ -275,7 +275,7 @@ export function DiaryPage() {
                     title={group.label}
                     meta={
                       mealCalories > 0
-                        ? `${Math.ceil(mealCalories)} kcal`
+                        ? `${Math.ceil(mealCalories)} cal`
                         : undefined
                     }
                     action={
