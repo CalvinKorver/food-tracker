@@ -136,6 +136,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Keeps scrolled content out from under the status bar. Sits below sheets and modals (z-50 and up). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  background: var(--bg);
+  z-index: 45;
+  pointer-events: none;
+}
+
 progress.nutrient-progress {
   display: block;
   width: 100%;
