@@ -105,7 +105,7 @@ export function MorePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={user?.displayName ? `Hi, ${user.displayName}` : "Hi"}
+        title={user?.displayName || "More"}
         subtitle={user?.email}
       />
 
