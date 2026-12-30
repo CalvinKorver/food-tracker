@@ -27,6 +27,9 @@ export async function listConnectedApps(
     if (existing) {
       const merged = new Set([...existing.scopes, ...row.scopes]);
       existing.scopes = [...merged];
+      // Rows are newest-first; "Added" should show when the app first connected.
+      const createdAt = row.createdAt.toISOString();
+      if (createdAt < existing.createdAt) existing.createdAt = createdAt;
       continue;
     }
     byClientId.set(row.clientId, {

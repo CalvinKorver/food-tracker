@@ -463,6 +463,21 @@ describe("MCP tools, OAuth scopes, HTTP route, and connected app revocation", ()
       },
     });
 
+    // A second, older consent for the same client merges into one entry
+    const firstConnectedAt = new Date("2026-01-04T18:00:00.000Z");
+    await prisma.oauthConsent.create({
+      data: {
+        id: crypto.randomUUID(),
+        clientId: mcpClientId,
+        userId: user.id,
+        scopes: ["mcp:read"],
+        resources: [mcpResourceURL()],
+        requestedUserInfoClaims: [],
+        createdAt: firstConnectedAt,
+        updatedAt: firstConnectedAt,
+      },
+    });
+
     // Also create a first-party iOS consent to ensure it is hidden from AI connections
     await prisma.oauthClient.upsert({
       where: { clientId: IOS_OAUTH_CLIENT_ID },
@@ -505,6 +520,7 @@ describe("MCP tools, OAuth scopes, HTTP route, and connected app revocation", ()
       clientId: mcpClientId,
       name: "Claude",
       scopes: ["mcp:read", "mcp:tools"],
+      createdAt: firstConnectedAt.toISOString(),
     });
 
     // Sign a JWT matching Better Auth's issuer & MCP audience and verify revocation blocks it.
