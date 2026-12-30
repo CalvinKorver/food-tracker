@@ -16,6 +16,7 @@ import {
 import type { DiaryEntryDto, FoodListItem } from "@food-tracker/contracts";
 import { MEAL_TYPES } from "@food-tracker/contracts";
 import { useApi } from "../../config";
+import { useKeyboardInset } from "../../hooks/useKeyboardInset";
 import { CalorieNagSheet } from "./CalorieNagSheet";
 import { FavoriteButton } from "./FavoriteButton";
 import { FoodSearchSheet } from "./FoodSearchSheet";
@@ -63,6 +64,7 @@ export function AddFoodSheet({
 }: AddFoodSheetProps) {
   const api = useApi();
   const queryClient = useQueryClient();
+  const keyboardInset = useKeyboardInset();
   const isEditing = Boolean(editEntry);
   const [selected, setSelected] = useState<FoodListItem | null>(
     initialFood ?? null,
@@ -237,7 +239,10 @@ export function AddFoodSheet({
           onAllow={() => commitAdd(true)}
         />
       ) : null}
-      <div className="relative flex h-dvh w-full max-w-[var(--app-max-width)] flex-col overflow-hidden bg-bg shadow-2xl">
+      <div
+        className="relative flex h-dvh w-full max-w-[var(--app-max-width)] flex-col overflow-hidden bg-bg shadow-2xl"
+        style={showServings ? { paddingBottom: keyboardInset } : undefined}
+      >
         {showServings ? (
           <>
             <SheetHeader
@@ -264,7 +269,8 @@ export function AddFoodSheet({
             {resolvingInitial ? (
               <p className="px-4 pt-6 text-body text-text-muted">Loading food…</p>
             ) : (
-            <div className="flex flex-1 flex-col gap-4 overflow-auto px-4 pb-8">
+            <>
+            <div className="flex min-h-0 flex-col gap-4 overflow-auto px-4 pb-4">
               <div>
                 <p className="text-title font-semibold tracking-tight">{foodName}</p>
                 {foodBrand ? (
@@ -293,10 +299,14 @@ export function AddFoodSheet({
                   <span>Amount</span>
                   <input
                     type="number"
+                    enterKeyHint="done"
                     min="0.01"
                     step="any"
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                    }}
                     className={inputClass}
                   />
                 </label>
@@ -322,7 +332,6 @@ export function AddFoodSheet({
                 </label>
               </div>
               <div className={cardClass}>
-                <p className="mb-2 text-heading font-semibold">This entry</p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-body">
                   <span className="text-text-muted">Energy</span>
                   <span className="text-right tabular-nums">
@@ -356,6 +365,15 @@ export function AddFoodSheet({
                   ))}
                 </select>
               </label>
+            </div>
+            {/* Outside the scroll area so the keyboard never covers it. */}
+            <div
+              className={`flex shrink-0 flex-col gap-4 px-4 ${
+                keyboardInset > 0
+                  ? "pb-3"
+                  : "pb-[max(2rem,env(safe-area-inset-bottom))]"
+              }`}
+            >
               {error ? <p className="text-body text-danger">{error}</p> : null}
               <button
                 type="button"
@@ -374,6 +392,7 @@ export function AddFoodSheet({
                     : `Add to ${mealLabel(pickedMeal)}`}
               </button>
             </div>
+            </>
             )}
           </>
         ) : null}
