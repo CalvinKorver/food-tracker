@@ -18,6 +18,8 @@ type SwipeToDeleteRowProps = {
   onDelete: () => Promise<unknown>;
   onEdit?: () => void;
   disabled?: boolean;
+  /** Inside a shared card: the card draws the frame, not the row. */
+  grouped?: boolean;
 };
 
 /**
@@ -30,10 +32,12 @@ export function SwipeToDeleteRow({
   onDelete,
   onEdit,
   disabled = false,
+  grouped = false,
 }: SwipeToDeleteRowProps) {
   const id = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const foregroundRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const xRef = useRef(0);
   const widthRef = useRef(300);
   const startXRef = useRef(0);
@@ -54,6 +58,12 @@ export function SwipeToDeleteRow({
       : "none";
     // At rest drop the layer: a composited row at x=0 lets the action strips bleed at its edge.
     el.style.transform = next === 0 ? "" : `translate3d(${next}px,0,0)`;
+    // Hide the strips at rest too, or their color shows along rounded corners.
+    const actions = actionsRef.current;
+    if (!actions) return;
+    actions.style.transition =
+      next === 0 && animate ? "visibility 0s 180ms" : "none";
+    actions.style.visibility = next === 0 ? "" : "visible";
   }, []);
 
   const snapTo = useCallback(
@@ -179,47 +189,51 @@ export function SwipeToDeleteRow({
   return (
     <div
       ref={containerRef}
-      className="relative overflow-hidden rounded-row border border-border"
+      className={`relative overflow-hidden ${
+        grouped ? "" : "rounded-row border border-border"
+      }`}
     >
-      <div
-        className="absolute inset-0 flex items-center justify-end bg-danger px-5"
-        aria-hidden="true"
-      >
-        <button
-          type="button"
-          tabIndex={parked === "delete" ? 0 : -1}
-          className="flex h-11 w-11 items-center justify-center rounded-full text-white"
-          aria-label="Delete"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            commitDelete();
-          }}
-        >
-          <TrashIcon />
-        </button>
-      </div>
-
-      {canEdit ? (
+      <div ref={actionsRef} className="invisible absolute inset-0">
         <div
-          className="absolute inset-y-0 left-0 flex w-[72px] items-center justify-center bg-accent"
+          className="absolute inset-0 flex items-center justify-end bg-danger px-5"
           aria-hidden="true"
         >
           <button
             type="button"
-            tabIndex={parked === "edit" ? 0 : -1}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-on-accent"
-            aria-label="Edit"
+            tabIndex={parked === "delete" ? 0 : -1}
+            className="flex h-11 w-11 items-center justify-center rounded-full text-white"
+            aria-label="Delete"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              commitEdit();
+              commitDelete();
             }}
           >
-            <EditIcon />
+            <TrashIcon />
           </button>
         </div>
-      ) : null}
+
+        {canEdit ? (
+          <div
+            className="absolute inset-y-0 left-0 flex w-[72px] items-center justify-center bg-accent"
+            aria-hidden="true"
+          >
+            <button
+              type="button"
+              tabIndex={parked === "edit" ? 0 : -1}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-on-accent"
+              aria-label="Edit"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                commitEdit();
+              }}
+            >
+              <EditIcon />
+            </button>
+          </div>
+        ) : null}
+      </div>
 
       <div
         ref={foregroundRef}

@@ -135,10 +135,12 @@ function DaySummaryCard({
 function EntryRow({
   entry,
   dateKey,
+  isLast,
   onEdit,
 }: {
   entry: DiaryEntryDto;
   dateKey: string;
+  isLast: boolean;
   onEdit: (entry: DiaryEntryDto) => void;
 }) {
   const api = useApi();
@@ -158,16 +160,26 @@ function EntryRow({
       onDelete={() => del.mutateAsync()}
       onEdit={() => onEdit(entry)}
       disabled={del.isPending}
+      grouped
     >
-      <div className="flex items-baseline gap-2 px-3.5 py-2.5 text-body leading-5">
-        <span className="min-w-0 flex-1 truncate font-medium text-text">
-          {entry.foodNameSnapshot}
-        </span>
-        <span className="max-w-[35%] shrink-0 truncate text-caption text-text-muted">
-          {formatQuantityLabel(entry.quantityValue, entry.quantityUnit)}
-        </span>
-        <div className="w-16 shrink-0 text-right tabular-nums">
-          {Math.ceil(entry.caloriesSnapshot)} cal
+      <div className="pl-4">
+        <div
+          className={`flex items-center gap-4 py-[7px] pr-4 text-body leading-5 ${
+            isLast ? "" : "border-b border-border"
+          }`}
+        >
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-medium text-text">
+              {entry.foodNameSnapshot}
+            </p>
+            <p className="truncate text-caption text-text-muted">
+              {formatQuantityLabel(entry.quantityValue, entry.quantityUnit)}
+            </p>
+          </div>
+          <span className="shrink-0 tabular-nums">
+            {Math.ceil(entry.caloriesSnapshot)}
+            <span className="sr-only"> cal</span>
+          </span>
         </div>
       </div>
     </SwipeToDeleteRow>
@@ -280,12 +292,13 @@ export function DiaryPage() {
                   {group.entries.length === 0 ? (
                     <EmptyState>No foods logged</EmptyState>
                   ) : (
-                    <div className="flex flex-col gap-1.5">
-                      {group.entries.map((entry) => (
+                    <div className="overflow-hidden rounded-row border border-border bg-surface">
+                      {group.entries.map((entry, index) => (
                         <EntryRow
                           key={entry.id}
                           entry={entry}
                           dateKey={date}
+                          isLast={index === group.entries.length - 1}
                           onEdit={setEditingEntry}
                         />
                       ))}
