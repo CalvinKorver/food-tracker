@@ -45,6 +45,9 @@ function greeting(hour: number) {
   return "Good evening";
 }
 
+/** Below this the filled part of the bar is too narrow to hold its label. */
+const MIN_LABELED_PERCENT = 15;
+
 function DaySummaryCard({
   day,
   goals,
@@ -89,16 +92,23 @@ function DaySummaryCard({
         <span className="font-normal text-text-soft">{headline.secondary}</span>
       </h2>
 
-      <div className="mb-2 flex items-center justify-between text-body font-semibold">
-        <span>Energy</span>
-        <Chip>{energyPercent}%</Chip>
+      <div className="relative">
+        <progress
+          className="striped-progress"
+          value={calorieGoal ? totals.calories : 0}
+          max={calorieGoal || 1}
+          aria-label={`Energy ${energyPercent}%`}
+        />
+        {energyPercent >= MIN_LABELED_PERCENT ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-0 flex items-center justify-center text-body font-semibold tabular-nums"
+            style={{ width: `${Math.min(energyPercent, 100)}%` }}
+          >
+            {energyPercent}%
+          </span>
+        ) : null}
       </div>
-      <progress
-        className="striped-progress"
-        value={calorieGoal ? totals.calories : 0}
-        max={calorieGoal || 1}
-        aria-label={`Energy ${energyPercent}%`}
-      />
 
       <ul className="mt-3.5 grid grid-cols-3 gap-2">
         {macros.map((macro) => {
