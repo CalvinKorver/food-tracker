@@ -36,7 +36,6 @@ import {
   IconButton,
   SectionHeader,
   cardClass,
-  linkActionClass,
   tintClass,
 } from "../components/ui/kit";
 
@@ -282,10 +281,10 @@ export function DiaryPage() {
                     action={
                       <Link
                         to={`/diary/${date}?add=${group.meal}`}
-                        className={linkActionClass}
+                        className="-my-3 flex h-11 w-11 shrink-0 items-center justify-center self-center rounded-full text-accent-ink outline-none transition active:scale-95 focus-visible:ring-2 focus-visible:ring-accent/70"
                         aria-label={`Add food to ${group.label}`}
                       >
-                        Add
+                        <Icon name="plus" size={20} />
                       </Link>
                     }
                   />
