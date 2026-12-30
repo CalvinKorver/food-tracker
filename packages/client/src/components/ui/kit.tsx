@@ -206,10 +206,12 @@ export function SheetHeader({
   leftLabel,
   onLeft,
   title,
+  right,
 }: {
   leftLabel: string;
   onLeft: () => void;
   title: ReactNode;
+  right?: ReactNode;
 }) {
   return (
     <header className="grid grid-cols-[5rem_1fr_5rem] items-center gap-2 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -223,7 +225,7 @@ export function SheetHeader({
       <h2 className="truncate text-center text-heading font-semibold">
         {title}
       </h2>
-      <div />
+      <div className="justify-self-end">{right}</div>
     </header>
   );
 }

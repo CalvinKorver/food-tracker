@@ -17,6 +17,7 @@ import type { DiaryEntryDto, FoodListItem } from "@food-tracker/contracts";
 import { MEAL_TYPES } from "@food-tracker/contracts";
 import { useApi } from "../../config";
 import { CalorieNagSheet } from "./CalorieNagSheet";
+import { FavoriteButton } from "./FavoriteButton";
 import { FoodSearchSheet } from "./FoodSearchSheet";
 import {
   SheetHeader,
@@ -250,6 +251,15 @@ export function AddFoodSheet({
                 }
               }}
               title={isEditing ? "Edit entry" : "Servings"}
+              right={
+                selected ? (
+                  <FavoriteButton
+                    key={selected.id}
+                    food={selected}
+                    onError={setError}
+                  />
+                ) : null
+              }
             />
             {resolvingInitial ? (
               <p className="px-4 pt-6 text-body text-text-muted">Loading food…</p>
