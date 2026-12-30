@@ -76,6 +76,8 @@ export function IconButton({
 const ICON_PATHS = {
   back: "M15 5l-7 7 7 7",
   forward: "M9 5l7 7-7 7",
+  trash:
+    "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
 } as const;
 
 export function Icon({
@@ -102,13 +104,15 @@ export function Icon({
   );
 }
 
-/** Large left title; optional round back button and right-side actions. */
+/** Large left title; optional subtitle, round back button and right-side actions. */
 export function PageHeader({
   title,
+  subtitle,
   back,
   actions,
 }: {
   title: ReactNode;
+  subtitle?: ReactNode;
   back?: string;
   actions?: ReactNode;
 }) {
@@ -119,9 +123,14 @@ export function PageHeader({
           <Icon name="back" />
         </IconButton>
       ) : null}
-      <h1 className="min-w-0 flex-1 truncate text-title font-semibold tracking-tight">
-        {title}
-      </h1>
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-title font-semibold tracking-tight">
+          {title}
+        </h1>
+        {subtitle ? (
+          <p className="truncate text-body text-text-muted">{subtitle}</p>
+        ) : null}
+      </div>
       {actions ? <div className="flex shrink-0 gap-2">{actions}</div> : null}
     </header>
   );

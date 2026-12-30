@@ -5,6 +5,7 @@ import type { ThemePreference } from "@food-tracker/domain";
 import { useAuth } from "../auth";
 import { useApi } from "../config";
 import { useTheme } from "../theme/ThemeProvider";
+import { AppIcon } from "../components/ui/AppIcon";
 import {
   EmptyState,
   ErrorBanner,
@@ -22,6 +23,14 @@ const THEME_OPTIONS = [
   ["dark", "Dark"],
   ["system", "System"],
 ] as const satisfies readonly (readonly [ThemePreference, string])[];
+
+function formatAddedDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
 
 function Chevron() {
   return (
@@ -50,7 +59,7 @@ export function MorePage() {
     mutationFn: (clientId: string) => api.revokeConnection(clientId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["me", "connections"] });
-      setMessage("Disconnected AI app.");
+      setMessage("Disconnected app.");
     },
     onError: (err: Error) => setError(err.message),
   });
@@ -95,7 +104,10 @@ export function MorePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="More" />
+      <PageHeader
+        title={user?.displayName ? `Hi, ${user.displayName}` : "Hi"}
+        subtitle={user?.email}
+      />
 
       <section className="flex flex-col gap-2">
         <SectionHeader title="Appearance" />
@@ -156,7 +168,7 @@ export function MorePage() {
       </section>
 
       <section className="flex flex-col gap-1.5">
-        <SectionHeader title="Connected AI apps" />
+        <SectionHeader title="Connected Apps" />
         {connectionsQuery.isLoading ? (
           <EmptyState>Loading connected apps…</EmptyState>
         ) : connectionsQuery.isError ? (
@@ -176,10 +188,14 @@ export function MorePage() {
           connectionsQuery.data.connections.map((app) => (
             <div
               key={app.clientId}
-              className={rowCardClass}
+              className="flex w-full items-center overflow-hidden rounded-row border border-border bg-surface text-left text-body leading-5"
             >
-              <div className="min-w-0 flex-1">
+              <AppIcon name={app.name} />
+              <div className="min-w-0 flex-1 py-2.5 pl-3.5">
                 <p className="truncate font-medium">{app.name}</p>
+                <p className="truncate text-caption text-text-muted">
+                  Added {formatAddedDate(app.createdAt)}
+                </p>
                 {app.scopes.length > 0 ? (
                   <p className="truncate text-caption text-text-muted">
                     {app.scopes.join(", ")}
@@ -188,21 +204,22 @@ export function MorePage() {
               </div>
               <button
                 type="button"
+                aria-label={`Disconnect ${app.name}, added ${formatAddedDate(app.createdAt)}`}
                 disabled={disconnectApp.isPending}
                 onClick={() => disconnectApp.mutate(app.clientId)}
-                className="shrink-0 font-medium text-danger disabled:opacity-60"
+                className="mx-1 flex h-11 w-11 shrink-0 items-center justify-center text-danger disabled:opacity-60"
               >
-                Disconnect
+                <Icon name="trash" size={20} />
               </button>
             </div>
           ))
         ) : (
-          <EmptyState>No AI apps currently have access to your account.</EmptyState>
+          <EmptyState>No apps currently have access to your account.</EmptyState>
         )}
       </section>
 
       <section className="flex flex-col gap-1.5">
-        <SectionHeader title="Account" meta={user?.email} />
+        <SectionHeader title="Account" />
         <button
           type="button"
           onClick={() => exportData.mutate()}
