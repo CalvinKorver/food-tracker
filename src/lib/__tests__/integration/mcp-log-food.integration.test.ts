@@ -234,6 +234,27 @@ describe("logging foods by name through the MCP", () => {
     expect(getByBarcode).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    { servingQty: 100, servingUnit: "g" },
+    { servingQty: 3, servingUnit: "cookie" },
+  ])("logs one serving of a barcode with no amount, new or saved: %o", async (serving) => {
+    const barcode = "012345678905";
+    vi.mocked(openFoodFactsAdapter.getByBarcode).mockResolvedValue({
+      ...usdaEgg,
+      ...serving,
+      source: "open_food_facts",
+      externalId: barcode,
+      barcode,
+      nutrientsExtra: {},
+    });
+    const oneServing = {
+      kind: "logged",
+      entry: { quantityValue: 1, quantityUnit: "serving", caloriesSnapshot: 155 },
+    };
+    expect(await log(userId, { barcode }, true)).toMatchObject(oneServing);
+    expect(await log(userId, { barcode })).toMatchObject(oneServing);
+  });
+
   it("still logs saved foods by id in grams", async () => {
     const food = await saveFood(userId, "Oats", { servingQty: 40, servingUnit: "g", calories: 150 });
     expect(await log(userId, { foodId: food.id, grams: 80 })).toMatchObject({

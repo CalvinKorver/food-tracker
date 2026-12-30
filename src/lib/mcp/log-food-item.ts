@@ -91,7 +91,12 @@ function parseAmount(input: LogFoodItemInput): LogFoodItemAmount | string {
       selectedUnit: input.selectedUnit,
     };
   }
-  return { kind: "count", quantity, unit: input.unit ?? input.selectedUnit };
+  const unit = input.unit ?? input.selectedUnit;
+  // A scanned product with no amount means one serving of it.
+  if (input.barcode?.trim() && quantity === undefined && !unit?.trim()) {
+    return { kind: "exact", quantity: 1, unitMode: "serving" };
+  }
+  return { kind: "count", quantity, unit };
 }
 
 function parseNewFood(

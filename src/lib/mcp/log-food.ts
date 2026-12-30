@@ -238,18 +238,13 @@ async function logByBarcode(
   if (!product) return { kind: "error", message: "Product not found" };
 
   const food = fromNormalized(product);
-  // With no amount given, a scanned product means one serving.
-  const eaten: LogFoodItemAmount =
-    amount.kind === "count" && amount.quantity === undefined && !amount.unit
-      ? { kind: "exact", quantity: 1, unitMode: "serving" }
-      : amount;
-  const measured = measure(food, eaten);
+  const measured = measure(food, amount);
   if (!ctx.confirmed || !measured.ok) {
     return {
       kind: "pending",
       data: preview(food, measured, ctx, {
         barcode,
-        ...amountArgs(measured, eaten),
+        ...amountArgs(measured, amount),
       }),
     };
   }
