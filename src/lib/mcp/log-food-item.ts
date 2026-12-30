@@ -9,6 +9,7 @@ export type LogFoodItemInput = {
   quantity?: number;
   unitMode?: QuantityUnitMode;
   selectedUnit?: string;
+  unit?: string;
   calories?: number;
   protein?: number;
   carbs?: number;
@@ -17,26 +18,22 @@ export type LogFoodItemInput = {
   meal?: string;
 };
 
+/** How much was eaten, before it is checked against the food's own units. */
+export type LogFoodItemAmount =
+  | {
+      kind: "exact";
+      quantity: number;
+      unitMode: QuantityUnitMode;
+      selectedUnit?: string;
+    }
+  /** A count such as 2 (eggs), resolved once the food is known. */
+  | { kind: "count"; quantity?: number; unit?: string };
+
 export type LogFoodItemMode =
-  | {
-      kind: "catalog";
-      fdcId: string;
-      grams: number;
-    }
-  | {
-      kind: "existing";
-      foodId: string;
-      quantity: number;
-      unitMode: QuantityUnitMode;
-      selectedUnit?: string;
-    }
-  | {
-      kind: "barcode";
-      barcode: string;
-      quantity: number;
-      unitMode: QuantityUnitMode;
-      selectedUnit?: string;
-    }
+  | { kind: "catalog"; fdcId: string; amount: LogFoodItemAmount }
+  | { kind: "existing"; foodId: string; amount: LogFoodItemAmount }
+  | { kind: "barcode"; barcode: string; amount: LogFoodItemAmount }
+  | { kind: "name"; foodName: string; amount: LogFoodItemAmount }
   | {
       kind: "adhoc";
       foodName: string;
@@ -68,6 +65,38 @@ function nonNegNumber(value: unknown, fallback: number): number | string {
   return value;
 }
 
+function parseAmount(input: LogFoodItemInput): LogFoodItemAmount | string {
+  if (input.grams != null) {
+    const grams = positiveNumber(input.grams, "grams");
+    if (typeof grams === "string") return grams;
+    return {
+      kind: "exact",
+      quantity: grams,
+      unitMode: "food",
+      selectedUnit: "g",
+    };
+  }
+
+  let quantity: number | undefined;
+  if (input.quantity !== undefined) {
+    const parsed = positiveNumber(input.quantity, "quantity");
+    if (typeof parsed === "string") return parsed;
+    quantity = parsed;
+  }
+  if (input.unitMode !== undefined) {
+    if (!["serving", "food", "recipe"].includes(input.unitMode)) {
+      return "Invalid unitMode";
+    }
+    return {
+      kind: "exact",
+      quantity: quantity ?? 1,
+      unitMode: input.unitMode,
+      selectedUnit: input.selectedUnit,
+    };
+  }
+  return { kind: "count", quantity, unit: input.unit ?? input.selectedUnit };
+}
+
 /** Resolve exactly one identity path for log_food_item. */
 export function parseLogFoodItemInput(
   input: LogFoodItemInput,
@@ -90,86 +119,24 @@ export function parseLogFoodItemInput(
     };
   }
 
-  if (fdcId) {
-    const grams = positiveNumber(input.grams, "grams");
-    if (typeof grams === "string") return { ok: false, error: grams };
-    return { ok: true, mode: { kind: "catalog", fdcId, grams } };
+  if (barcode && !BARCODE_RE.test(barcode)) {
+    return { ok: false, error: "barcode must be 8 to 14 digits" };
   }
 
-  if (foodId) {
-    if (input.grams != null) {
-      const grams = positiveNumber(input.grams, "grams");
-      if (typeof grams === "string") return { ok: false, error: grams };
-      return {
-        ok: true,
-        mode: {
-          kind: "existing",
-          foodId,
-          quantity: grams,
-          unitMode: "food",
-          selectedUnit: "g",
-        },
-      };
-    }
-    const quantity = positiveNumber(input.quantity, "quantity");
-    if (typeof quantity === "string") return { ok: false, error: quantity };
-    const unitMode = input.unitMode ?? "serving";
+  // A name with calories describes a new food; a bare name is looked up.
+  if (!foodName || input.calories === undefined) {
     if (
-      unitMode !== "serving" &&
-      unitMode !== "food" &&
-      unitMode !== "recipe"
+      foodName &&
+      [input.protein, input.carbs, input.fat].some((v) => v !== undefined)
     ) {
-      return { ok: false, error: "Invalid unitMode" };
+      return { ok: false, error: "Give calories along with the macros" };
     }
-    return {
-      ok: true,
-      mode: {
-        kind: "existing",
-        foodId,
-        quantity,
-        unitMode,
-        selectedUnit: input.selectedUnit,
-      },
-    };
-  }
-
-  if (barcode) {
-    if (!BARCODE_RE.test(barcode)) {
-      return { ok: false, error: "barcode must be 8 to 14 digits" };
-    }
-    if (input.grams != null) {
-      const grams = positiveNumber(input.grams, "grams");
-      if (typeof grams === "string") return { ok: false, error: grams };
-      return {
-        ok: true,
-        mode: {
-          kind: "barcode",
-          barcode,
-          quantity: grams,
-          unitMode: "food",
-          selectedUnit: "g",
-        },
-      };
-    }
-    const quantity =
-      input.quantity === undefined
-        ? 1
-        : positiveNumber(input.quantity, "quantity");
-    if (typeof quantity === "string") return { ok: false, error: quantity };
-    const unitMode = input.unitMode ?? "serving";
-    if (unitMode !== "serving" && unitMode !== "food") {
-      return { ok: false, error: "Invalid unitMode for barcode" };
-    }
-    return {
-      ok: true,
-      mode: {
-        kind: "barcode",
-        barcode,
-        quantity,
-        unitMode,
-        selectedUnit: input.selectedUnit,
-      },
-    };
+    const amount = parseAmount(input);
+    if (typeof amount === "string") return { ok: false, error: amount };
+    if (foodName) return { ok: true, mode: { kind: "name", foodName, amount } };
+    if (fdcId) return { ok: true, mode: { kind: "catalog", fdcId, amount } };
+    if (foodId) return { ok: true, mode: { kind: "existing", foodId, amount } };
+    return { ok: true, mode: { kind: "barcode", barcode, amount } };
   }
 
   const grams = positiveNumber(input.grams, "grams");

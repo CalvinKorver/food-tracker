@@ -5,6 +5,7 @@ export {
   parseMealWindows,
   parseMealWindowsInput,
   suggestedMealForLocalTime,
+  suggestedMealInTimeZone,
   type MealWindow,
   type MealWindows,
   type MealWindowsInput,

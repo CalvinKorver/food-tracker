@@ -234,6 +234,15 @@ async function findUserFoodByBarcode(userId: string, code: string) {
   });
 }
 
+/** The user's own food with this barcode, without calling Open Food Facts. */
+export async function getUserFoodByBarcode(
+  userId: string,
+  code: string,
+): Promise<FoodListItem | null> {
+  const food = await findUserFoodByBarcode(userId, code);
+  return food ? withUserFavorite(userId, food) : null;
+}
+
 /**
  * Resolve a scanned barcode to one of the user's own foods. A food the user
  * already has with that barcode (scanned before, or entered by hand) is
@@ -451,6 +460,18 @@ export async function toggleFavorite(
 
   await prisma.favorite.create({ data: { userId, foodId } });
   return { isFavorite: true };
+}
+
+/** Idempotent, unlike toggleFavorite. */
+export async function addFavorite(
+  userId: string,
+  foodId: string,
+): Promise<void> {
+  await prisma.favorite.upsert({
+    where: { userId_foodId: { userId, foodId } },
+    create: { userId, foodId },
+    update: {},
+  });
 }
 
 /**

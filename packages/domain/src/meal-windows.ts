@@ -63,7 +63,31 @@ export function suggestedMealForLocalTime(
   now: Date = new Date(),
   windows: MealWindows = DEFAULT_MEAL_WINDOWS,
 ): MealType {
-  const minutes = now.getHours() * 60 + now.getMinutes();
+  return suggestedMealForMinutes(
+    now.getHours() * 60 + now.getMinutes(),
+    windows,
+  );
+}
+
+/** Same as suggestedMealForLocalTime, for servers that know the user's zone. */
+export function suggestedMealInTimeZone(
+  now: Date,
+  windows: MealWindows,
+  timeZone: string,
+): MealType {
+  const hhmm = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(now);
+  return suggestedMealForMinutes(minutesOf(hhmm) ?? 0, windows);
+}
+
+function suggestedMealForMinutes(
+  minutes: number,
+  windows: MealWindows,
+): MealType {
   if (inWindow(minutes, windows.breakfast)) return "breakfast";
   if (inWindow(minutes, windows.lunch)) return "lunch";
   if (inWindow(minutes, windows.dinner)) return "dinner";

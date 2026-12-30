@@ -216,24 +216,37 @@ describe("MCP tools, OAuth scopes, HTTP route, and connected app revocation", ()
     expect(personal[0]?.isFavorite).toBe(true);
     expect(personal[0]?.source).toBe("recipe");
     expect((search.json?.foods as unknown[]).length).toBe(1);
-    expect((search.json?.packagedFoods as unknown[]).length).toBe(1);
+    // USDA had results, so Open Food Facts is not needed.
+    expect((search.json?.packagedFoods as unknown[]).length).toBe(0);
 
     const lookup = await callInMemoryTool(user.id, "lookup_barcode", {
       barcode: "0012345678905",
     });
     expect(lookup.isError).toBe(false);
-    const lookedUpFood = lookup.json?.food as { foodId: string; proteinG: number };
-    expect(lookedUpFood.proteinG).toBe(26);
-    const savedScan = await prisma.food.findUniqueOrThrow({
-      where: { id: lookedUpFood.foodId },
+    expect(lookup.json).toMatchObject({
+      saved: false,
+      food: { foodId: null, proteinG: 26 },
     });
-    expect(savedScan.userId).toBe(user.id);
-    expect(savedScan.source).toBe("barcode");
+    expect(
+      await prisma.food.count({ where: { barcode: "0012345678905" } }),
+    ).toBe(0);
+
+    const scanPreview = await callInMemoryTool(user.id, "log_food_item", {
+      barcode: "0012345678905",
+      date: "2026-11-18",
+      meal: "breakfast",
+    });
+    expect(scanPreview.json).toMatchObject({
+      status: "needs_confirmation",
+      food: { perServing: { calories: 170, proteinG: 26 } },
+    });
+    expect(await prisma.food.count({ where: { source: "barcode" } })).toBe(0);
 
     const logged = await callInMemoryTool(user.id, "log_food_item", {
       barcode: "0012345678905",
       date: "2026-11-18",
       meal: "breakfast",
+      confirmed: true,
     });
     expect(logged.isError).toBe(false);
     const entry = logged.json?.entry as {
@@ -244,10 +257,11 @@ describe("MCP tools, OAuth scopes, HTTP route, and connected app revocation", ()
     };
     expect(entry.calories).toBe(170);
     expect(entry.meal).toBe("breakfast");
-    // Logging by barcode reuses the food the lookup saved.
+    // Confirming saves one copy as the user's own favorite.
     expect(
       await prisma.food.count({ where: { barcode: "0012345678905" } }),
     ).toBe(1);
+    expect(await prisma.favorite.count({ where: { userId: user.id } })).toBe(2);
 
     const updated = await callInMemoryTool(user.id, "update_food_entry", {
       entryId: entry.id,

@@ -1,48 +1,70 @@
 import { describe, expect, it } from "vitest";
 import { parseLogFoodItemInput } from "@/lib/mcp/log-food-item";
 
+const grams = (quantity: number) => ({
+  kind: "exact",
+  quantity,
+  unitMode: "food",
+  selectedUnit: "g",
+});
+
 describe("parseLogFoodItemInput", () => {
-  it("routes catalog mode from fdcId + grams", () => {
-    const result = parseLogFoodItemInput({ fdcId: "171477", grams: 150 });
-    expect(result).toEqual({
+  it("routes every identity with grams", () => {
+    expect(parseLogFoodItemInput({ fdcId: "171477", grams: 150 })).toEqual({
       ok: true,
-      mode: { kind: "catalog", fdcId: "171477", grams: 150 },
+      mode: { kind: "catalog", fdcId: "171477", amount: grams(150) },
+    });
+    expect(parseLogFoodItemInput({ foodId: "food-1", grams: 100 })).toEqual({
+      ok: true,
+      mode: { kind: "existing", foodId: "food-1", amount: grams(100) },
+    });
+    expect(
+      parseLogFoodItemInput({ barcode: "0012345678905", grams: 45 }),
+    ).toEqual({
+      ok: true,
+      mode: { kind: "barcode", barcode: "0012345678905", amount: grams(45) },
     });
   });
 
-  it("routes existing food with grams as food/g", () => {
-    const result = parseLogFoodItemInput({
-      foodId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
-      grams: 100,
-    });
-    expect(result).toEqual({
+  it("looks up a bare name and keeps the count for later", () => {
+    expect(
+      parseLogFoodItemInput({ food_name: " boiled eggs ", quantity: 2 }),
+    ).toEqual({
       ok: true,
       mode: {
-        kind: "existing",
-        foodId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
-        quantity: 100,
-        unitMode: "food",
-        selectedUnit: "g",
+        kind: "name",
+        foodName: "boiled eggs",
+        amount: { kind: "count", quantity: 2, unit: undefined },
       },
     });
   });
 
-  it("routes existing food with quantity + unitMode", () => {
-    const result = parseLogFoodItemInput({
-      foodId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
-      quantity: 2,
-      unitMode: "serving",
-    });
-    expect(result).toEqual({
-      ok: true,
-      mode: {
-        kind: "existing",
-        foodId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+  it("keeps an explicit unitMode", () => {
+    expect(
+      parseLogFoodItemInput({
+        foodId: "food-1",
         quantity: 2,
         unitMode: "serving",
-        selectedUnit: undefined,
+      }),
+    ).toEqual({
+      ok: true,
+      mode: {
+        kind: "existing",
+        foodId: "food-1",
+        amount: {
+          kind: "exact",
+          quantity: 2,
+          unitMode: "serving",
+          selectedUnit: undefined,
+        },
       },
     });
+  });
+
+  it("rejects macros without calories", () => {
+    expect(
+      parseLogFoodItemInput({ food_name: "Shake", grams: 300, protein: 30 }).ok,
+    ).toBe(false);
   });
 
   it("routes ad-hoc macros from food_name + grams", () => {
@@ -64,32 +86,6 @@ describe("parseLogFoodItemInput", () => {
         proteinG: 30,
         carbsG: 10,
         fatG: 3,
-      },
-    });
-  });
-
-  it("routes barcode mode with grams or default serving", () => {
-    expect(
-      parseLogFoodItemInput({ barcode: "0012345678905", grams: 45 }),
-    ).toEqual({
-      ok: true,
-      mode: {
-        kind: "barcode",
-        barcode: "0012345678905",
-        quantity: 45,
-        unitMode: "food",
-        selectedUnit: "g",
-      },
-    });
-
-    expect(parseLogFoodItemInput({ barcode: "0012345678905" })).toEqual({
-      ok: true,
-      mode: {
-        kind: "barcode",
-        barcode: "0012345678905",
-        quantity: 1,
-        unitMode: "serving",
-        selectedUnit: undefined,
       },
     });
   });

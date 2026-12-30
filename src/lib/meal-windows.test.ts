@@ -6,6 +6,7 @@ import {
   parseMealWindows,
   parseMealWindowsInput,
   suggestedMealForLocalTime,
+  suggestedMealInTimeZone,
 } from "@/lib/meal-windows";
 
 function at(hour: number, minute = 0) {
@@ -94,5 +95,17 @@ describe("parseMealWindowsInput", () => {
       dinnerEnd: "20:59",
     });
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("suggestedMealInTimeZone", () => {
+  it("uses the user's clock, not the server's", () => {
+    const now = new Date("2026-11-18T15:30:00Z");
+    const meal = (tz: string) =>
+      suggestedMealInTimeZone(now, DEFAULT_MEAL_WINDOWS, tz);
+    expect(meal("America/Los_Angeles")).toBe("breakfast");
+    expect(meal("Europe/Paris")).toBe("snack");
+    expect(meal("Asia/Kolkata")).toBe("snack");
+    expect(meal("Europe/Moscow")).toBe("dinner");
   });
 });
