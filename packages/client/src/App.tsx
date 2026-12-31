@@ -33,6 +33,7 @@ import { MorePage } from "./pages/MorePage";
 import { RecipePage } from "./pages/RecipePage";
 import { SignInPage } from "./pages/SignInPage";
 import { SignUpPage } from "./pages/SignUpPage";
+import { StatsPage } from "./pages/StatsPage";
 import {
   defaultPlatformAdapters,
   PlatformProviders,
@@ -72,7 +73,7 @@ function VisibilityRefetch() {
 }
 
 function AppRoutes() {
-  const { authMode } = useAuth();
+  const { authMode, user } = useAuth();
   return (
     <Routes>
       <Route element={<AppShell />}>
@@ -92,6 +93,9 @@ function AppRoutes() {
           <Route path="/more" element={<MorePage />} />
           <Route path="/more/goals" element={<GoalsPage />} />
           <Route path="/more/meal-times" element={<MealTimesPage />} />
+          {user?.isSuperuser ? (
+            <Route path="/more/stats" element={<StatsPage />} />
+          ) : null}
           <Route path="/discover" element={<DiscoverPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/diary/today" replace />} />

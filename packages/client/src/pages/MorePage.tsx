@@ -150,6 +150,19 @@ export function MorePage() {
         </button>
       </section>
 
+      {user?.isSuperuser ? (
+        <section className="flex flex-col gap-1.5">
+          <SectionHeader title="Admin" />
+          <Link
+            to="/more/stats"
+            className={`${rowCardButtonClass} justify-between py-3`}
+          >
+            <span>Stats</span>
+            <Chevron />
+          </Link>
+        </section>
+      ) : null}
+
       <section className="flex flex-col gap-1.5">
         <SectionHeader title="Connected Apps" />
         {connectionsQuery.isLoading ? (

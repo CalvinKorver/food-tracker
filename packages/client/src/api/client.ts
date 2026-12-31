@@ -1,5 +1,6 @@
 import type {
   AddFoodEntryInput,
+  AdminStatsDto,
   ConnectedOauthAppDto,
   CreateRecipeInput,
   CustomFoodInputDto,
@@ -124,6 +125,8 @@ export function createApiClient({
     baseUrl,
 
     getMe: () => request<SessionUserDto>("/api/v1/me"),
+
+    getAdminStats: () => request<AdminStatsDto>("/api/v1/admin/stats"),
 
     deleteAccount: () =>
       request<{ deleted: true }>("/api/v1/me", { method: "DELETE" }),
