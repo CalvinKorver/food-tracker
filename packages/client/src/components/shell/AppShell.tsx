@@ -44,6 +44,7 @@ export function AppShell() {
   const hideChrome =
     pathname === "/sign-in" ||
     pathname.startsWith("/sign-in/") ||
+    pathname === "/sign-up" ||
     pathname === "/consent" ||
     pathname.startsWith("/consent/");
 

@@ -6,7 +6,7 @@ Shared React client + Capacitor iOS (`apps/ios`). Website and iOS share `package
 
 - [ ] Production Next deploy with HTTPS (`BETTER_AUTH_URL`, `DATABASE_URL`, secrets)
 - [ ] `CAPACITOR_ORIGINS` includes `capacitor://localhost` (and any custom schemes)
-- [ ] Seeded or provisioned App Review account (sign-up remains disabled)
+- [ ] Seeded or provisioned App Review account (sign-up is on the website only)
 - [ ] `VITE_API_BASE_URL` points at the production API for release builds
 - [ ] Xcode installed, license accepted, CocoaPods synced (`cd apps/ios && npx cap sync ios`)
 

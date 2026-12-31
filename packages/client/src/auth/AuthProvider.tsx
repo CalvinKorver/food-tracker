@@ -28,6 +28,7 @@ import {
   ACCESS_TOKEN_KEY,
   AUTH_SIGN_IN_EMAIL_PATH,
   AUTH_SIGN_OUT_PATH,
+  AUTH_SIGN_UP_EMAIL_PATH,
   DEFAULT_OAUTH_CLIENT_ID,
   DEFAULT_OAUTH_REDIRECT_URI,
   PKCE_STATE_KEY,
@@ -47,6 +48,12 @@ type AuthContextValue = {
   error: string | null;
   refreshUser: () => Promise<SessionUserDto | null>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
+  /** Website only: the iPhone app has no sign-up screen. */
+  signUpWithEmail: (input: {
+    name: string;
+    email: string;
+    password: string;
+  }) => Promise<void>;
   signOut: () => Promise<void>;
   setBearerTokens: (tokens: BearerTokens) => Promise<void>;
   startPkceLogin: (opts?: {
@@ -118,6 +125,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refreshUser, storage],
   );
 
+  /** Cookie sign-in or sign-up, resuming an MCP authorization when there is one. */
+  const postCredentials = useCallback(
+    async (
+      path: string,
+      body: Record<string, string>,
+      failureMessage: string,
+    ) => {
+      const origin = baseUrl.replace(/\/$/, "");
+      const oauthQuery =
+        typeof window !== "undefined"
+          ? extractSignedOAuthQuery(window.location.search)
+          : undefined;
+      const response = await fetch(`${origin}${path}`, {
+        method: "POST",
+        credentials: "include",
+        headers: apiRequestHeaders(origin, {
+          "Content-Type": "application/json",
+        }),
+        body: JSON.stringify({
+          ...body,
+          ...(oauthQuery ? { oauth_query: oauthQuery } : {}),
+        }),
+      });
+      const json = (await response.json().catch(() => null)) as {
+        message?: string;
+        error?: string;
+        user?: unknown;
+        redirect?: boolean;
+        url?: string;
+      } | null;
+      if (!response.ok) {
+        throw new Error(json?.message ?? json?.error ?? failureMessage);
+      }
+      if (json?.redirect && typeof json.url === "string" && json.url) {
+        window.location.assign(json.url);
+        return;
+      }
+      const me = await refreshUser();
+      if (!me) {
+        throw new Error("Signed in but session could not be loaded");
+      }
+    },
+    [baseUrl, refreshUser],
+  );
+
   const signInWithEmail = useCallback(
     async (email: string, password: string) => {
       if (authMode === "bearer") {
@@ -132,43 +184,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const origin = baseUrl.replace(/\/$/, "");
-      const oauthQuery =
-        typeof window !== "undefined"
-          ? extractSignedOAuthQuery(window.location.search)
-          : undefined;
-      const response = await fetch(`${origin}${AUTH_SIGN_IN_EMAIL_PATH}`, {
-        method: "POST",
-        credentials: "include",
-        headers: apiRequestHeaders(origin, {
-          "Content-Type": "application/json",
-        }),
-        body: JSON.stringify({
-          email,
-          password,
-          ...(oauthQuery ? { oauth_query: oauthQuery } : {}),
-        }),
-      });
-      const json = (await response.json().catch(() => null)) as {
-        message?: string;
-        error?: string;
-        user?: unknown;
-        redirect?: boolean;
-        url?: string;
-      } | null;
-      if (!response.ok) {
-        throw new Error(json?.message ?? json?.error ?? "Sign in failed");
-      }
-      if (json?.redirect && typeof json.url === "string" && json.url) {
-        window.location.assign(json.url);
-        return;
-      }
-      const me = await refreshUser();
-      if (!me) {
-        throw new Error("Signed in but session could not be loaded");
-      }
+      await postCredentials(
+        AUTH_SIGN_IN_EMAIL_PATH,
+        { email, password },
+        "Sign in failed",
+      );
     },
-    [api, authMode, baseUrl, refreshUser, setBearerTokens],
+    [api, authMode, postCredentials, setBearerTokens],
+  );
+
+  const signUpWithEmail = useCallback(
+    (input: { name: string; email: string; password: string }) =>
+      postCredentials(
+        AUTH_SIGN_UP_EMAIL_PATH,
+        {
+          ...input,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+        "Could not create your account",
+      ),
+    [postCredentials],
   );
 
   const signOut = useCallback(async () => {
@@ -257,6 +292,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       error,
       refreshUser,
       signInWithEmail,
+      signUpWithEmail,
       signOut,
       setBearerTokens,
       startPkceLogin,
@@ -269,6 +305,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       error,
       refreshUser,
       signInWithEmail,
+      signUpWithEmail,
       signOut,
       setBearerTokens,
       startPkceLogin,
