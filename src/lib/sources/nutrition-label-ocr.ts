@@ -142,13 +142,5 @@ export async function extractNutritionLabelFromImage(input: {
     throw new Error("OpenAI returned invalid JSON");
   }
 
-  const fields = parseNutritionLabelJson(parsed);
-  // shortcut: noisy in prod — drop once OCR pairing is solid
-  console.info("[ocr] imageBytes≈", Math.round((input.imageBase64.length * 3) / 4), {
-    mimeType: input.mimeType,
-  });
-  console.info("[ocr] raw model JSON:", content);
-  console.info("[ocr] parsed fields:", fields);
-
-  return fields;
+  return parseNutritionLabelJson(parsed);
 }
