@@ -25,12 +25,14 @@ import { AppConfigProvider } from "./config";
 import { ConsentPage } from "./pages/ConsentPage";
 import { DiaryPage } from "./pages/DiaryPage";
 import { DiscoverPage } from "./pages/DiscoverPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { FoodFormPage } from "./pages/FoodFormPage";
 import { FoodsPage } from "./pages/FoodsPage";
 import { GoalsPage } from "./pages/GoalsPage";
 import { MealTimesPage } from "./pages/MealTimesPage";
 import { MorePage } from "./pages/MorePage";
 import { RecipePage } from "./pages/RecipePage";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { SignInPage } from "./pages/SignInPage";
 import { SignUpPage } from "./pages/SignUpPage";
 import {
@@ -80,6 +82,8 @@ function AppRoutes() {
         {authMode === "cookie" ? (
           <Route path="/sign-up" element={<SignUpPage />} />
         ) : null}
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/consent" element={<ConsentPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/" element={<Navigate to="/diary/today" replace />} />

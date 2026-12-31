@@ -28,7 +28,7 @@ Shared React client + Capacitor iOS (`apps/ios`). Website and iOS share `package
 - [ ] Camera usage string: see `apps/ios/ios-permissions.md`
 - [ ] In-app account deletion (`DELETE /api/v1/me`) reachable from More → Account
 - [ ] Data export (`GET /api/v1/me/export`) reachable from More → Account
-- [ ] Password reset request available (`POST /api/v1/auth/password-reset`) — wire real email in production
+- [ ] Password reset request available (`POST /api/v1/auth/password-reset`) — set `RESEND_API_KEY` and `EMAIL_FROM` in production
 - [ ] Disclose server-side OCR (images sent to OpenAI) in privacy policy and review notes
 
 ## OAuth / auth

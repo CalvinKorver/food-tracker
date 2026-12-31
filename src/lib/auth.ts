@@ -8,6 +8,7 @@ import { mcp } from "@better-auth/mcp";
 import { z } from "zod";
 import { CLIENT_IP_HEADER } from "@/lib/api/rate-limit";
 import { prisma } from "@/lib/db";
+import { sendEmail } from "@/lib/email";
 
 function authBaseURL() {
   const url = process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL;
@@ -100,13 +101,28 @@ export const auth = betterAuth({
   disabledPaths: ["/token"],
   emailAndPassword: {
     enabled: true,
-    async sendResetPassword({ user, url }) {
-      // The link signs in as the user, so it must never reach production logs.
-      if (process.env.NODE_ENV === "production") {
-        console.warn("[auth] password reset requested, but no mailer is set up");
-        return;
-      }
-      console.info(`[auth] password reset for ${user.email}: ${url}`);
+    revokeSessionsOnPasswordReset: true,
+    async sendResetPassword({ user, token }) {
+      await sendEmail({
+        to: user.email,
+        subject: "Reset your Hungry password",
+        text: [
+          "Choose a new password for Hungry:",
+          `${authBaseURL()}/reset-password?token=${encodeURIComponent(token)}`,
+          "The link works once and expires in an hour. If you didn't ask for this, you can ignore this email.",
+        ].join("\n\n"),
+      });
+    },
+    async onPasswordReset({ user }) {
+      // The iPhone app signs in with its own tokens, which outlive the session.
+      const where = {
+        userId: user.id,
+        clientId: IOS_OAUTH_CLIENT_ID,
+        revoked: null,
+      };
+      const data = { revoked: new Date() };
+      await prisma.oauthRefreshToken.updateMany({ where, data });
+      await prisma.oauthAccessToken.updateMany({ where, data });
     },
   },
   user: {

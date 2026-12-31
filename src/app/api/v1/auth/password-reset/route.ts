@@ -8,12 +8,11 @@ export { OPTIONS } from "@/app/api/v1/_cors";
 
 const requestSchema = z.object({
   email: z.string().email(),
-  redirectTo: z.string().url().optional(),
 });
 
 /**
  * Request a password-reset email. Always returns ok to avoid account enumeration.
- * Delivery depends on Better Auth `sendResetPassword` (logged in local/dev).
+ * Better Auth's `sendResetPassword` emails the link (printed in local/dev).
  */
 export async function POST(request: Request) {
   if (rateLimited(request, "password-reset", 3)) {
@@ -27,7 +26,6 @@ export async function POST(request: Request) {
     await auth.api.requestPasswordReset({
       body: {
         email: parsed.data.email,
-        redirectTo: parsed.data.redirectTo,
       },
       headers: request.headers,
     });
