@@ -61,6 +61,9 @@ export function SignInPage() {
         <button type="submit" disabled={pending} className={buttonClass()}>
           {pending ? "Signing in…" : "Sign in"}
         </button>
+        <Link to="/forgot-password" className={`${linkActionClass} self-start`}>
+          Forgot password?
+        </Link>
       </form>
       {authMode === "cookie" ? (
         <p className="px-1 text-body text-text-soft">

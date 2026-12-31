@@ -38,7 +38,6 @@ export type TokenRevokeInput = {
 
 export type PasswordResetRequest = {
   email: string;
-  redirectTo?: string;
 };
 
 export type NutritionLabelInput = {
@@ -283,6 +282,11 @@ export function createApiClient({
           body: JSON.stringify(input),
         },
       ),
+    resetPassword: (input: { token: string; newPassword: string }) =>
+      request<{ reset: true }>("/api/v1/auth/password-reset", {
+        method: "PUT",
+        body: JSON.stringify(input),
+      }),
   };
 }
 

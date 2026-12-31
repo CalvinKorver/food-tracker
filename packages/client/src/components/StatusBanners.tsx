@@ -34,6 +34,8 @@ export function StatusBanners() {
       }
     });
     const unsubMut = queryClient.getMutationCache().subscribe((event) => {
+      // `inlineError` pages show the failure next to their form.
+      if (event.mutation?.meta?.inlineError) return;
       if (event.type === "updated" && event.mutation.state.status === "error") {
         const err = event.mutation.state.error;
         onError(err instanceof Error ? err.message : "Request failed");

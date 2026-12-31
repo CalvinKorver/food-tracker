@@ -45,6 +45,8 @@ export function AppShell() {
     pathname === "/sign-in" ||
     pathname.startsWith("/sign-in/") ||
     pathname === "/sign-up" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password" ||
     pathname === "/consent" ||
     pathname.startsWith("/consent/");
 
