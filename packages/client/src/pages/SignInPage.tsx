@@ -1,47 +1,25 @@
-import { useEffect, useState } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
+import { useSignedInRedirect } from "../auth/useSignedInRedirect";
 import {
   ErrorBanner,
   TextField,
   buttonClass,
   cardClass,
+  linkActionClass,
 } from "../components/ui/kit";
 
 export function SignInPage() {
-  const { user, loading, signInWithEmail } = useAuth();
+  const { signInWithEmail, authMode } = useAuth();
   const location = useLocation();
-  const nextParam = new URLSearchParams(location.search).get("next");
-  const stateFrom = (location.state as { from?: string } | null)?.from;
-  const from =
-    nextParam && nextParam.startsWith("/")
-      ? nextParam
-      : stateFrom && stateFrom.startsWith("/")
-        ? stateFrom
-        : "/diary/today";
-  const isServerConsentRoute =
-    from === "/consent" || from.startsWith("/consent?");
-
-  const [email, setEmail] = useState("calvin@foodtracker.local");
+  const signedIn = useSignedInRedirect();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  useEffect(() => {
-    if (!loading && user && isServerConsentRoute) {
-      window.location.assign(from);
-    }
-  }, [from, isServerConsentRoute, loading, user]);
-
-  if (loading) {
-    return <p className="pt-8 text-body text-text-muted">Loading…</p>;
-  }
-  if (user) {
-    if (isServerConsentRoute) {
-      return <p className="pt-8 text-body text-text-muted">Redirecting…</p>;
-    }
-    return <Navigate to={from} replace />;
-  }
+  if (signedIn) return signedIn;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -84,6 +62,18 @@ export function SignInPage() {
           {pending ? "Signing in…" : "Sign in"}
         </button>
       </form>
+      {authMode === "cookie" ? (
+        <p className="px-1 text-body text-text-soft">
+          New to Hungry?{" "}
+          <Link
+            to={{ pathname: "/sign-up", search: location.search }}
+            state={location.state}
+            className={linkActionClass}
+          >
+            Create an account
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

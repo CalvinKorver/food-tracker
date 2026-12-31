@@ -5,6 +5,8 @@ import { jwt } from "better-auth/plugins";
 import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { mcp } from "@better-auth/mcp";
+import { z } from "zod";
+import { CLIENT_IP_HEADER } from "@/lib/api/rate-limit";
 import { prisma } from "@/lib/db";
 
 function authBaseURL() {
@@ -55,15 +57,28 @@ export const OAUTH_PROVIDER_SCOPES = [
   "api:write",
 ] as const;
 
+/** Tunnels for testing a dev server on a phone. Anyone can open one, so never in production. */
+const DEV_TUNNEL_HOSTS =
+  process.env.NODE_ENV === "production"
+    ? []
+    : ["*.ngrok-free.app", "*.ngrok.app", "*.ngrok-free.dev"];
+
+const timezoneSchema = z.string().refine((timeZone) => {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}, "Unknown time zone");
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   // Object form so localhost + ngrok hosts both resolve (tunnel Origin ≠ BETTER_AUTH_URL).
   baseURL: {
     allowedHosts: [
       "localhost:*",
-      "*.ngrok-free.app",
-      "*.ngrok.app",
-      "*.ngrok-free.dev",
+      ...DEV_TUNNEL_HOSTS,
       new URL(authBaseURL()).host,
     ],
     protocol: "auto",
@@ -73,9 +88,7 @@ export const auth = betterAuth({
   trustedOrigins: [
     authBaseURL(),
     "http://localhost:*",
-    "https://*.ngrok-free.app",
-    "https://*.ngrok.app",
-    "https://*.ngrok-free.dev",
+    ...DEV_TUNNEL_HOSTS.map((host) => `https://${host}`),
     "capacitor://localhost",
     "ionic://localhost",
     "http://localhost",
@@ -87,12 +100,13 @@ export const auth = betterAuth({
   disabledPaths: ["/token"],
   emailAndPassword: {
     enabled: true,
-    disableSignUp: true,
     async sendResetPassword({ user, url }) {
-      // Wire to a real mailer in production. Logged for local/dev and App Review docs.
-      console.info(
-        `[auth] password reset for ${user.email}: ${url}`,
-      );
+      // The link signs in as the user, so it must never reach production logs.
+      if (process.env.NODE_ENV === "production") {
+        console.warn("[auth] password reset requested, but no mailer is set up");
+        return;
+      }
+      console.info(`[auth] password reset for ${user.email}: ${url}`);
     },
   },
   user: {
@@ -106,6 +120,7 @@ export const auth = betterAuth({
         required: false,
         defaultValue: "America/Los_Angeles",
         input: true,
+        validator: { input: timezoneSchema },
       },
       calorieGoal: {
         type: "number",
@@ -129,7 +144,15 @@ export const auth = betterAuth({
       },
     },
   },
+  rateLimit: {
+    customRules: {
+      // Slows down making many accounts to get around the label scan limit.
+      "/sign-up/email": { window: 60 * 60, max: 20 },
+    },
+  },
   advanced: {
+    // Railway's edge puts the client address here.
+    ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
     trustedProxyHeaders: true,
     database: {
       generateId: () => crypto.randomUUID(),

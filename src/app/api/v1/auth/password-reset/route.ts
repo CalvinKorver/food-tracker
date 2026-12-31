@@ -2,6 +2,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { withCors } from "@/lib/api/cors";
 import { jsonErr, jsonOk, readJsonBody } from "@/lib/api/http";
+import { rateLimited } from "@/lib/api/rate-limit";
 
 export { OPTIONS } from "@/app/api/v1/_cors";
 
@@ -15,6 +16,10 @@ const requestSchema = z.object({
  * Delivery depends on Better Auth `sendResetPassword` (logged in local/dev).
  */
 export async function POST(request: Request) {
+  if (rateLimited(request, "password-reset", 3)) {
+    return withCors(request, jsonErr("Too many attempts. Try again in a minute.", 429));
+  }
+
   const parsed = await readJsonBody(request, requestSchema);
   if (!parsed.ok) return withCors(request, parsed.response);
 
@@ -41,6 +46,10 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
+  if (rateLimited(request, "password-reset-confirm", 10)) {
+    return withCors(request, jsonErr("Too many attempts. Try again in a minute.", 429));
+  }
+
   const schema = z.object({
     token: z.string().min(1),
     newPassword: z.string().min(8),

@@ -69,13 +69,6 @@ export function MorePage() {
     onSuccess: () => void refreshUser(),
   });
 
-  const reset = useMutation({
-    mutationFn: () =>
-      api.requestPasswordReset({ email: user?.email ?? "" }),
-    onSuccess: (data) => setMessage(data.message),
-    onError: (err: Error) => setError(err.message),
-  });
-
   const exportData = useMutation({
     mutationFn: () => api.exportData(),
     onSuccess: (data) => {
@@ -226,14 +219,6 @@ export function MorePage() {
           className={`${rowCardButtonClass} py-3`}
         >
           {exportData.isPending ? "Exporting…" : "Export data"}
-        </button>
-        <button
-          type="button"
-          disabled={!user?.email || reset.isPending}
-          onClick={() => reset.mutate()}
-          className={`${rowCardButtonClass} py-3`}
-        >
-          {reset.isPending ? "Sending…" : "Request password reset"}
         </button>
         <button
           type="button"

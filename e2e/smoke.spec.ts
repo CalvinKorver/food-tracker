@@ -23,7 +23,7 @@ test.describe("shared client smoke", () => {
 test("pages load without a server error for clients that don't run JavaScript", async ({
   request,
 }) => {
-  for (const path of ["/", "/sign-in"]) {
+  for (const path of ["/", "/sign-in", "/sign-up"]) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
     expect(await response.text()).toContain("<title>Hungry</title>");
