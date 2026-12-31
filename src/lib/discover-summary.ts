@@ -6,6 +6,7 @@ import type {
 import type { User } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getDiscoverWindowForUser } from "@/lib/discover";
+import { openAiChat } from "@/lib/openai";
 
 export type DiscoverSummaryCacheRecord = {
   inputHash: string;
@@ -124,49 +125,21 @@ export function buildDiscoverUserPrompt(window: DiscoverWindowDto): string {
   return `Summarize this 7-day nutrition log:\n${JSON.stringify(promptData)}`;
 }
 
-type OpenAiChatResponse = {
-  choices?: Array<{
-    message?: { content?: string | null };
-  }>;
-  error?: { message?: string };
-};
-
 export async function generateDiscoverSummaryText(input: {
   window: DiscoverWindowDto;
   apiKey: string;
   fetchImpl?: typeof fetch;
 }): Promise<string> {
-  const fetchImpl = input.fetchImpl ?? fetch;
-
-  const res = await fetchImpl("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${input.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    signal: AbortSignal.timeout(15_000),
-    body: JSON.stringify({
-      model: "gpt-4o-mini",
-      temperature: 0.2,
-      max_tokens: 160,
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: buildDiscoverUserPrompt(input.window) },
-      ],
-    }),
+  const content = await openAiChat({
+    apiKey: input.apiKey,
+    fetchImpl: input.fetchImpl,
+    timeoutMs: 15_000,
+    maxCompletionTokens: 160,
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: buildDiscoverUserPrompt(input.window) },
+    ],
   });
-
-  const body = (await res.json()) as OpenAiChatResponse;
-  if (!res.ok) {
-    throw new Error(
-      body.error?.message ?? `OpenAI request failed (${res.status})`,
-    );
-  }
-
-  const content = body.choices?.[0]?.message?.content;
-  if (!content) {
-    throw new Error("OpenAI returned an empty summary");
-  }
 
   const cleaned = cleanSummaryText(content);
   if (!cleaned) {

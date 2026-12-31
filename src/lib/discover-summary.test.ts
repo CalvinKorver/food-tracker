@@ -76,7 +76,7 @@ describe("discover-summary", () => {
     );
   });
 
-  it("calls OpenAI gpt-4o-mini and returns cleaned summary text", async () => {
+  it("calls OpenAI and returns cleaned summary text", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,

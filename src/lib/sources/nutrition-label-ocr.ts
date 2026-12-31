@@ -2,6 +2,7 @@ import {
   emptyCustomFoodFormValues,
   type OcrFoodPrefill,
 } from "@/lib/custom-food-form";
+import { openAiChat } from "@/lib/openai";
 
 export type NutritionLabelOcrFields = {
   name: string | null;
@@ -102,63 +103,37 @@ export function nutritionLabelToFormValues(
   };
 }
 
-type OpenAiChatResponse = {
-  choices?: Array<{
-    message?: { content?: string | null };
-  }>;
-  error?: { message?: string };
-};
-
 export async function extractNutritionLabelFromImage(input: {
   imageBase64: string;
   mimeType: string;
   apiKey: string;
   fetchImpl?: typeof fetch;
 }): Promise<NutritionLabelOcrFields> {
-  const fetchImpl = input.fetchImpl ?? fetch;
   const dataUrl = `data:${input.mimeType};base64,${input.imageBase64}`;
 
-  const res = await fetchImpl("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${input.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    signal: AbortSignal.timeout(30_000),
-    body: JSON.stringify({
-      model: "gpt-4o-mini",
-      temperature: 0,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Extract nutrition facts from this image. If the nutrition block is a 4-column attribute/value/attribute/value table, read every left and right pair.",
-            },
-            {
-              type: "image_url",
-              image_url: { url: dataUrl, detail: "high" },
-            },
-          ],
-        },
-      ],
-    }),
+  const content = await openAiChat({
+    apiKey: input.apiKey,
+    fetchImpl: input.fetchImpl,
+    timeoutMs: 30_000,
+    maxCompletionTokens: 1_000,
+    json: true,
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: "Extract nutrition facts from this image. If the nutrition block is a 4-column attribute/value/attribute/value table, read every left and right pair.",
+          },
+          {
+            type: "image_url",
+            image_url: { url: dataUrl, detail: "high" },
+          },
+        ],
+      },
+    ],
   });
-
-  const body = (await res.json()) as OpenAiChatResponse;
-  if (!res.ok) {
-    throw new Error(
-      body.error?.message ?? `OpenAI request failed (${res.status})`,
-    );
-  }
-
-  const content = body.choices?.[0]?.message?.content;
-  if (!content) {
-    throw new Error("OpenAI returned an empty response");
-  }
 
   let parsed: unknown;
   try {
