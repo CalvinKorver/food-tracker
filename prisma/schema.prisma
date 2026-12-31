@@ -36,7 +36,7 @@ model User {
   mealWindows          Json?    @map("meal_windows")
   calorieNagEnabled    Boolean  @default(false) @map("calorie_nag_enabled")
   discoverSummaryCache Json?    @map("discover_summary_cache")
-  // No daily label scan limit. Set only in the database, never from a request.
+  // No daily label scan limit, and can see the stats page. Set only in the database, never from a request.
   isSuperuser          Boolean  @default(false) @map("is_superuser")
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 

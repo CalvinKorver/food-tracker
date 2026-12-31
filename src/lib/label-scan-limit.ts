@@ -11,7 +11,8 @@ export const DAILY_SCANS_PER_USER = 10;
  */
 export const DAILY_SCANS_TOTAL = 200;
 
-const EVERYONE = "all";
+/** Key of the shared count, which leaves out superusers. */
+export const EVERYONE = "all";
 
 type Slot = { key: string; day: Date };
 

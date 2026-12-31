@@ -98,6 +98,7 @@ export const sessionUserSchema = z.object({
   goals: userGoalsSchema.nullable(),
   mealWindows: mealWindowsSchema,
   calorieNagEnabled: z.boolean(),
+  isSuperuser: z.boolean(),
 });
 
 export const addFoodEntrySchema = z.object({

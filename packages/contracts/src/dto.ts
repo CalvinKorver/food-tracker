@@ -87,6 +87,20 @@ export type SessionUserDto = {
   goals: UserGoals | null;
   mealWindows: MealWindows;
   calorieNagEnabled: boolean;
+  isSuperuser: boolean;
+};
+
+export type DayCountDto = { dateKey: string; count: number };
+
+/** Totals across every account, for superusers only. Never lists people. */
+export type AdminStatsDto = {
+  accounts: number;
+  /** People who logged at least one food in the last 24 hours, 7 and 30 days. */
+  active: { day: number; week: number; month: number };
+  /** Oldest first, with empty days as 0. Days are in the viewer's time zone. */
+  signUps: DayCountDto[];
+  /** Oldest first, in UTC days. Scans by superusers aren't counted. */
+  labelScans: DayCountDto[];
 };
 
 export type UsdaSearchHit = {

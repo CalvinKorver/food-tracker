@@ -21,6 +21,7 @@ export function toSessionUser(user: User): SessionUserDto {
     goals: goalsFromUser(user),
     mealWindows: mealWindowsFromUser(user),
     calorieNagEnabled: user.calorieNagEnabled,
+    isSuperuser: user.isSuperuser,
   };
 }
 
