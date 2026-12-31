@@ -45,6 +45,7 @@ async function main() {
       carbsGoalG: 200,
       fatGoalG: 66.67,
       calorieNagEnabled: true,
+      isSuperuser: true,
     },
     create: {
       email: DEFAULT_USER_EMAIL,
@@ -56,6 +57,7 @@ async function main() {
       carbsGoalG: 200,
       fatGoalG: 66.67,
       calorieNagEnabled: true,
+      isSuperuser: true,
     },
   });
 

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 
 /** Wipe domain tables in FK-safe order. Keeps schema; no seed. */
 export async function resetTestDb() {
+  await prisma.labelScanCount.deleteMany();
   await prisma.oauthConsent.deleteMany();
   await prisma.oauthAccessToken.deleteMany();
   await prisma.oauthRefreshToken.deleteMany();
@@ -22,12 +23,14 @@ export async function createTestUser(overrides?: {
   email?: string;
   displayName?: string;
   timezone?: string;
+  isSuperuser?: boolean;
 }) {
   return prisma.user.create({
     data: {
       email: overrides?.email ?? `test-${crypto.randomUUID()}@foodtracker.local`,
       displayName: overrides?.displayName ?? "Test User",
       timezone: overrides?.timezone ?? "America/Los_Angeles",
+      isSuperuser: overrides?.isSuperuser ?? false,
     },
   });
 }
